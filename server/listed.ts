@@ -5,6 +5,7 @@
 
 import { isAllowed, REFUSED } from './commands.ts'
 import type { Command, ToolResult } from './commands.ts'
+import { OWN_NODE } from './programs.ts'
 import type { Env } from './programs.ts'
 import { runProgram } from './run-program.ts'
 
@@ -26,7 +27,7 @@ export const runListed = (commands: readonly Command[], argv: unknown, { cwd, en
 
   const result = async (): Promise<ToolResult> => {
     // The sync script runs in the server's own Node.
-    const ran = await runProgram([name === 'node' ? process.execPath : name, ...args], { cwd, env: quiet(env), signal })
+    const ran = await runProgram([...(name === 'node' ? OWN_NODE : [name]), ...args], { cwd, env: quiet(env), signal })
     const parts = [ran.stdout.trimEnd(), ran.stderr.trimEnd(), ran.code === 0 ? '' : `(exit code ${ran.code})`]
 
     return { text: parts.filter(Boolean).join('\n') || '(no output)', isError: ran.code !== 0 }

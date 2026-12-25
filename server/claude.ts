@@ -22,7 +22,7 @@ import type { Command } from './commands.ts'
 import type { Deps } from './deps.ts'
 import { isModel } from './harness.ts'
 import type { Harness, PermissionAsk, TurnEnd, TurnEvents, TurnRequest } from './harness.ts'
-import { harnessEnv } from './programs.ts'
+import { harnessEnv, OWN_NODE } from './programs.ts'
 import { addTokens, claudeModelUsage, claudeUsage, NO_TOKENS } from './tokens.ts'
 import type { Billing, ClaudePermissionModeId, ModeFallback, PermissionModeId, PermissionModes, RunStep, Tokens } from './types.ts'
 
@@ -244,9 +244,11 @@ const argvOf = (deps: Deps, request: TurnRequest, model: string | null): string[
     mcpServers: {
       [SERVER]: {
         type: 'stdio',
-        command: process.execPath,
-        args: [COMMAND_TOOL, '--cwd', request.cwd, '--commands', JSON.stringify(request.commands)],
+        command: OWN_NODE[0],
+        args: [...OWN_NODE.slice(1), COMMAND_TOOL, '--cwd', request.cwd, '--commands', JSON.stringify(request.commands)],
         alwaysLoad: true,
+        // Claude starts it, so it is Claude that has to be told.
+        ...(process.versions.electron === undefined ? {} : { env: { ELECTRON_RUN_AS_NODE: '1' } }),
       },
     },
   }),

@@ -1,8 +1,7 @@
 // The Skill run settings: whether the UI may start skills, in which harness,
 // with which model, and (per project) in which Permission mode a Build runs.
 // The machine has defaults and each project may override them. They have a
-// file of their own, because /dev-skills-ui rewrites ui-settings.json (the
-// server's address and token).
+// file of their own, apart from the app's (app-settings.ts).
 
 import { join } from 'node:path'
 

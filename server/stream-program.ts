@@ -48,8 +48,8 @@ export const realStreamer: Streamer = ([name = '', ...args], { cwd, env, input, 
       return { code: 1, stderr: '' }
     }
 
-    // Under the guard, so that a server that is killed outright takes the
-    // program with it (guard.ts).
+    // Guarded, so that a server that is killed outright takes the program
+    // with it (guarded.ts).
     const started = spawnGuarded([...program, ...args], { cwd, env })
     let stderr = ''
 
@@ -59,7 +59,6 @@ export const realStreamer: Streamer = ([name = '', ...args], { cwd, env, input, 
     })
     // A program that ends without reading its input breaks the pipe.
     started.stdin.on('error', () => undefined)
-    started.stdio[3]?.on('error', () => undefined)
 
     if (keepStdinOpen && !isInputEnded) {
       started.stdin.write(input + queued)
@@ -96,7 +95,7 @@ export const realStreamer: Streamer = ([name = '', ...args], { cwd, env, input, 
       isStopped = true
 
       if (child !== null) {
-        await stopProgram(child, env)
+        await stopProgram(child)
       }
 
       await done

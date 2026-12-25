@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 
 import { issue } from './fixture.ts'
 import { registryWith, TOKEN } from './harness.ts'
-import { install, isRunning } from './real-programs.ts'
+import { install, isRunning, makePlugin } from './real-programs.ts'
 import type { SkillRun } from '../types.ts'
 
 // The server as its own process, with stand-in programs that are processes
@@ -48,7 +48,7 @@ const until = async <T>(what: string, look: () => Promise<T | null | undefined |
 
 const setUp = async (plan: Record<string, unknown>, harness: 'claude' | 'codex' = 'claude') => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'dev-skills-ui-test-')))
-  const [bin, project, data] = [join(root, 'bin'), join(root, 'my project'), join(root, 'data')]
+  const [bin, project, data, plugin] = [join(root, 'bin'), join(root, 'my project'), join(root, 'data'), join(root, 'plugin')]
   const planFile = join(root, 'plan.json')
   // A listed command, as `git`, that never ends (hanging-command.cjs).
   const hang = join(root, 'hang.pids')
@@ -71,13 +71,14 @@ const setUp = async (plan: Record<string, unknown>, harness: 'claude' | 'codex' 
   await install(bin, 'git', HANGING)
   await writeFile(join(bin, 'gh.js'), `console.log(process.argv[2] === 'issue' ? ${JSON.stringify(JSON.stringify(issue({ number: 42, labels: [{ name: 'idea' }, { name: 'idea:new' }] })))} : '[]')`)
   await install(bin, 'gh', join(bin, 'gh.js'))
-  await writeFile(join(data, 'ui-settings.json'), JSON.stringify({ token: TOKEN }))
+  await writeFile(join(data, 'app-settings.json'), JSON.stringify({ token: TOKEN, pluginFolder: plugin }))
+  await makePlugin(plugin, 'check-idea')
   await writeFile(join(data, 'ui-registry.json'), registryWith({ slug: 'app', path: project }))
   await writeFile(join(data, 'skill-run-settings.json'), JSON.stringify({ machine: { enabled: true, harness } }))
 
   const serve = async () => {
     const port = await freePort()
-    const server = spawn(process.execPath, [MAIN, 'serve', '--data', data, '--host', '127.0.0.1', '--port', String(port)], {
+    const server = spawn(process.execPath, [MAIN, '--data', data, '--port', String(port)], {
       env: { PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`, SystemRoot: process.env.SystemRoot, STAND_IN: planFile, HANG: hang },
       stdio: 'ignore',
       windowsHide: true,

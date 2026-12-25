@@ -5,6 +5,7 @@
 
 import { access, constants, lstat, readFile, stat } from 'node:fs/promises'
 import { delimiter, isAbsolute, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export type Env = Record<string, string | undefined>
 
@@ -24,8 +25,10 @@ const isFile = async (path: string): Promise<boolean> => {
 }
 
 // The program or script behind the .cmd shim npm puts on the PATH, which only
-// a shell could run; null when there is no such shim.
-const behindShim = async (dir: string, name: string): Promise<string[] | null> => {
+// a shell could run; null when there is no such shim. The script runs on this
+// server's runtime, or, in the app, on the user's own Node.js where there is
+// one: the script may start its own runtime again.
+const behindShim = async (dir: string, name: string, env: Env): Promise<string[] | null> => {
   const shim = await readFile(join(dir, `${name}.cmd`), 'utf8').catch(() => '')
   const target = shim.match(/"%(?:~dp0|dp0%)\\([^"%]+)"\s+%\*/)?.[1]
 
@@ -33,7 +36,13 @@ const behindShim = async (dir: string, name: string): Promise<string[] | null> =
     return null
   }
 
-  return /\.[cm]?js$/i.test(target) ? [process.execPath, join(dir, target)] : [join(dir, target)]
+  if (!/\.[cm]?js$/i.test(target)) {
+    return [join(dir, target)]
+  }
+
+  const node = isElectron ? await findProgram('node.exe', env) : null
+
+  return [...(node ?? OWN_NODE), join(dir, target)]
 }
 
 // What starts the program called `name`: its full path, after an interpreter
@@ -64,7 +73,7 @@ export const findProgram = async (name: string, env: Env): Promise<string[] | nu
       }
     }
 
-    const shimmed = await behindShim(dir, name)
+    const shimmed = await behindShim(dir, name, env)
 
     if (shimmed !== null) {
       return shimmed
@@ -74,19 +83,30 @@ export const findProgram = async (name: string, env: Env): Promise<string[] | nu
   return null
 }
 
-// A program of Windows itself, by its full path.
-export const windowsProgram = (env: Env, file: string): string => {
-  const named = Object.entries(env).find(([key]) => key.toUpperCase() === 'SYSTEMROOT')?.[1] ?? ''
+// This app's own runtime runs a script when this is set, and opens the app
+// again when it is not. Under plain Node.js it means nothing.
+const AS_NODE = 'ELECTRON_RUN_AS_NODE'
+const isElectron = process.versions.electron !== undefined
 
-  return join(isAbsolute(named) ? named : 'C:\\Windows', 'System32', file)
+// The environment `file` is started with: only our own runtime is told to be
+// Node.js, so no other program, and nothing it starts, is given the variable.
+export const envFor = (file: string | undefined, env: Env): Env => {
+  const rest = Object.fromEntries(Object.entries(env).filter(([name]) => name.toUpperCase() !== AS_NODE))
+
+  return isElectron && file === process.execPath ? { ...rest, [AS_NODE]: '1' } : rest
 }
+
+// What starts a Node.js script on this server's own runtime: the script and
+// its arguments come after. In the app, as-node.ts takes the variable away
+// again before the script runs, so what the script starts isn't given it.
+export const OWN_NODE: readonly string[] = [process.execPath, ...(isElectron ? [fileURLToPath(new URL('./as-node.ts', import.meta.url))] : [])]
 
 // The user's own Claude settings that share the session's prefix. Everything
 // else with it is dropped, so a variable a later Claude Code adds is too.
 const USERS_OWN =
   /^CLAUDE_(CONFIG_DIR|CODE_(USE_(BEDROCK|VERTEX|FOUNDRY)|SKIP_(BEDROCK|VERTEX|FOUNDRY)_AUTH|GIT_BASH_PATH|SHELL|CLIENT_(CERT|KEY|KEY_PASSPHRASE)))$/i
 
-// The server is started from a Claude Code session. A harness that inherits
+// The app may be started from a Claude Code session. A harness that inherits
 // that session's variables could attach to it, or use its login.
 export const harnessEnv = (env: Env): Env =>
   Object.fromEntries(Object.entries(env).filter(([name]) => USERS_OWN.test(name) || !/^(CLAUDE|AI_AGENT$)/i.test(name)))

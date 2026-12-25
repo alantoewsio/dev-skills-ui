@@ -1,5 +1,5 @@
 // What the server reaches outside itself: commands (`gh`, `git`, the tracker
-// doc's own) and files. Tests hand in fakes; main.ts hands in the real ones.
+// doc's own) and files. Tests hand in fakes; serve.ts hands in the real ones.
 
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -36,9 +36,9 @@ export type Deps = {
   files: Files
   // The environment the server was started with.
   env: Env
-  // Where the registry and settings live: the plugin's data folder.
+  // Where the registry and settings live: the app's data folder.
   dataDir: string
-  // The plugin this server belongs to, whose skills it runs.
+  // The dev-skills plugin whose skills it runs (plugin-folder.ts).
   pluginRoot: string
   token: string
   version: string

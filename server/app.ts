@@ -1,6 +1,6 @@
 // The dev-skills UI's HTTP API and pages. Every request but /_/health needs
-// the access token: once in the URL the command opens (traded for an
-// HTTP-only cookie), or as a Bearer header from the command itself.
+// the access token: once in the URL the app opens (traded for an HTTP-only
+// cookie), or as a Bearer header.
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
@@ -19,7 +19,6 @@ import { parseAnswers, parseAside, parseDrafts, parsePermit, parseRetry, parseSt
 import { ideaOf, projectOf } from './run-files.ts'
 import type { RunAbout } from './run-files.ts'
 import { createRuns, projectAbout } from './runs.ts'
-import { parseServerChange, readServerSettings, writeServerSettings } from './server-settings.ts'
 import { createSettingsWriter, parseChange, readSettings } from './settings.ts'
 import { parseUatStep, readPlan, writeStep } from './uat.ts'
 import type { SkillRun, UatRead } from './types.ts'
@@ -122,7 +121,7 @@ const noLonger = (run: null | 'stale', about: RunAbout): Reply => {
 const runReply = (run: SkillRun | { reason: string; error: string } | null | 'stale', about: RunAbout): Reply =>
   run === null || run === 'stale' ? noLonger(run, about) : 'reason' in run ? reply(409, run) : reply(200, { run })
 
-// Writes come only from the UI's own pages (or the command): JSON, and no
+// Writes come only from the UI's own pages: JSON, and no
 // cross-site Origin.
 const isSameOrigin = (request: IncomingMessage): boolean => {
   const origin = request.headers.origin
@@ -135,7 +134,6 @@ export const createApp = (deps: Deps, skills: SkillRegistry = SKILLS) => {
   const saveSettings = createSettingsWriter(deps)
   const runs = createRuns(deps, skills)
   const launches = createLaunches(deps)
-  let lastActive = deps.now().getTime()
 
   const route = async (request: IncomingMessage): Promise<Reply> => {
     const url = new URL(request.url ?? '/', 'http://localhost')
@@ -152,7 +150,7 @@ export const createApp = (deps: Deps, skills: SkillRegistry = SKILLS) => {
 
     if (method === 'GET' && offered !== null) {
       if (offered !== deps.token) {
-        return reply(401, { error: 'That link has an old or wrong token. Run /dev-skills-ui again.' })
+        return reply(401, { error: 'That link has an old or wrong token. Open the page from the dev-skills app again.' })
       }
 
       url.searchParams.delete('token')
@@ -169,7 +167,7 @@ export const createApp = (deps: Deps, skills: SkillRegistry = SKILLS) => {
     const bearer = request.headers.authorization?.replace(/^Bearer\s+/i, '')
 
     if (cookieOf(request.headers.cookie) !== deps.token && bearer !== deps.token) {
-      return reply(401, { error: 'Not signed in. Run /dev-skills-ui in a Claude Code session to open the UI.' })
+      return reply(401, { error: 'Not signed in. Open this page from the dev-skills app.' })
     }
 
     if (method === 'POST' && !isSameOrigin(request)) {
@@ -230,18 +228,6 @@ export const createApp = (deps: Deps, skills: SkillRegistry = SKILLS) => {
 
     if (method === 'GET' && head === 'harnesses' && slug === undefined) {
       return reply(200, await harnessStatuses(deps))
-    }
-
-    if (head === 'server-settings' && slug === undefined) {
-      if (method === 'GET') {
-        return reply(200, await readServerSettings(deps))
-      }
-
-      if (method === 'POST') {
-        const change = parseServerChange(await readBody(request))
-
-        return change === null ? reply(400, { error: 'The idle time is a whole number of hours, from 1 to 720.' }) : reply(200, await writeServerSettings(deps, change))
-      }
     }
 
     if (head !== 'projects') {
@@ -643,7 +629,6 @@ export const createApp = (deps: Deps, skills: SkillRegistry = SKILLS) => {
   }
 
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
-    lastActive = deps.now().getTime()
     let result: Reply
 
     try {
@@ -664,25 +649,11 @@ export const createApp = (deps: Deps, skills: SkillRegistry = SKILLS) => {
     response.end(result.body)
   }
 
-  // How long nothing has happened. A Skill run at work counts as something;
-  // one that waits for an answer doesn't, because it is saved.
-  const idleMs = (): number => {
-    const now = deps.now().getTime()
-
-    if (runs.isWorking() || launches.isRunning()) {
-      lastActive = now
-    }
-
-    return now - lastActive
-  }
-
   const close = async (): Promise<void> => {
     await Promise.allSettled([runs.close(), launches.close()])
   }
 
-  // Whether the server has been idle for longer than its settings allow.
-  // Read each time, so a change in Settings counts from the next check.
-  const isIdleTooLong = async (): Promise<boolean> => idleMs() > (await readServerSettings(deps)).idleHours * 60 * 60 * 1000
-
-  return { handle, idleMs, isIdleTooLong, close }
+  // `isWorking`: a turn of a Skill run or a Build is at work. One that waits
+  // for an answer isn't: it is saved, and closing cuts nothing off.
+  return { handle, isWorking: runs.isWorking, close }
 }

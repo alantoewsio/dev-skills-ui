@@ -1,5 +1,5 @@
-// The project registry: every project /dev-skills-ui was launched from, kept
-// in the plugin's data folder so it outlives the server. Each project gets
+// The project registry: every project the app was opened on, kept in its
+// data folder so it outlives the server. Each project gets
 // its own path: /<repo>/, then /<owner>-<repo>/ on a clash, then -2 onwards.
 
 import { join } from 'node:path'

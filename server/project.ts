@@ -22,6 +22,7 @@ import {
 } from './derive.ts'
 import type { NativeLink, NativeLinks } from './derive.ts'
 import type { Deps, RunResult } from './deps.ts'
+import { OWN_NODE } from './programs.ts'
 import { parseRemote, repoOf } from './registry.ts'
 import { syncShippedScript } from './skills.ts'
 import type { Entry } from './registry.ts'
@@ -450,7 +451,7 @@ export const loadProject = async (deps: Deps, entry: Entry, options: { fetch: bo
 // which writes nothing. Read on its own: it takes a few seconds, and the
 // project shouldn't wait for it.
 export const loadWaiting = async (deps: Deps, entry: Entry): Promise<Waiting> => {
-  const result = await deps.run([process.execPath, syncShippedScript(deps.pluginRoot), '--preview', '--json'], { cwd: entry.path })
+  const result = await deps.run([...OWN_NODE, syncShippedScript(deps.pluginRoot), '--preview', '--json'], { cwd: entry.path })
 
   if (result.code !== 0) {
     return { count: null, problem: firstLine(result.stderr).replace(/^sync-shipped: /, '') || `exit code ${result.code}` }

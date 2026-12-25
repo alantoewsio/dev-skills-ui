@@ -1,6 +1,6 @@
 // For tests that start real processes.
 
-import { chmod, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
 // Puts a Node script on the PATH folder `bin` as the program `name`, the way
@@ -21,5 +21,16 @@ export const isRunning = (pid: number): boolean => {
     return true
   } catch {
     return false
+  }
+}
+
+// A dev-skills plugin folder with the skills named, and nothing in them.
+export const makePlugin = async (folder: string, ...skills: string[]) => {
+  await mkdir(join(folder, '.claude-plugin'), { recursive: true })
+  await writeFile(join(folder, '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'dev-skills', version: '1.2.3' }))
+
+  for (const name of skills) {
+    await mkdir(join(folder, 'skills', 'planning', name), { recursive: true })
+    await writeFile(join(folder, 'skills', 'planning', name, 'SKILL.md'), `---\nname: ${name}\n---\n`)
   }
 }

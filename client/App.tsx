@@ -5,7 +5,7 @@ import * as React from 'react'
 
 import { useProject, useProjects, useRunsOverview } from './api.ts'
 import type { Project, ProjectSummary, RunsAtAGlance } from './api.ts'
-import { AddIdeaButton, Button, CopyCommand, FileIssueButton, FileIssueDialog, Filter, ItemList, Pager, ProjectFiles, ProjectSearch, ProjectTabs, behindText, useProjectDirectory } from './components.tsx'
+import { AddIdeaButton, Button, FileIssueButton, FileIssueDialog, Filter, ItemList, Pager, ProjectFiles, ProjectSearch, ProjectTabs, behindText, useProjectDirectory } from './components.tsx'
 import { GROOM, GroomingFlyout, PageWithFlyout } from './flyout.tsx'
 import type { FlyoutIntent } from './flyout.tsx'
 import type { NextStage } from './next-steps.tsx'
@@ -132,7 +132,7 @@ function Home({ projects, error }: { projects: ProjectSummary[] | null; error: s
     <section className="a-home">
       <h1>Projects</h1>
       <p className="muted">
-        Every project <code>/dev-skills-ui</code> was run from on this machine, most recently used first.
+        Every project this app was opened on, most recently used first. To add one, start the app with its folder: <code>dev-skills &lt;folder&gt;</code>
       </p>
       <ProjectSearch value={directory.query} onChange={directory.setQuery} count={directory.matches.length} total={directory.total} />
       {directory.matches.length === 0 ? (
@@ -175,10 +175,8 @@ function MissingProject({ project }: { project: Project }) {
     <div className="missing">
       <h2 style={{ textDecoration: 'line-through' }}>{project.name}</h2>
       <p>
-        The folder <code>{project.path}</code> is gone, so there is nothing to show. It stays listed until you forget it: run this in a
-        Claude Code session in that folder, or move the folder back.
+        The folder <code>{project.path}</code> is gone, so there is nothing to show. Move the folder back to open the project again.
       </p>
-      <CopyCommand command="/dev-skills-ui forget" />
     </div>
   )
 }

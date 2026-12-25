@@ -98,15 +98,14 @@ test('changes saved at the same moment all land', async () => {
 })
 
 test("settings live apart from the server's address and token, and outlive a restart", async () => {
-  const address = JSON.stringify({ host: '127.0.0.1', port: 4747, token: 'x'.repeat(48) })
-  const first = await fake({ files: files({ [`${DATA}/ui-settings.json`]: address }) })
+  const address = JSON.stringify({ host: '127.0.0.1', port: 50123, token: 'x'.repeat(48) })
+  const first = await fake({ files: files({ [`${DATA}/app-settings.json`]: address }) })
 
   await save(first, { scope: 'machine', enabled: true })
-  assert.equal(first.files.get(`${DATA}/ui-settings.json`), address)
+  assert.equal(first.files.get(`${DATA}/app-settings.json`), address)
   assert.doesNotMatch(first.files.get(SAVED) ?? '', /token|x{48}/)
 
-  // /dev-skills-ui writes the address again before it restarts the server.
-  const second = await fake({ files: { ...Object.fromEntries(first.files), [`${DATA}/ui-settings.json`]: '{}' } })
+  const second = await fake({ files: { ...Object.fromEntries(first.files), [`${DATA}/app-settings.json`]: '{}' } })
 
   assert.equal((await read(second)).effective.enabled, true)
 })

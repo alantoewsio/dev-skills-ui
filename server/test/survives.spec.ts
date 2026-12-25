@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { setTimeout as wait } from 'node:timers/promises'
 import { test } from 'node:test'
 
 import { DATA, fail, fake, when } from './harness.ts'
@@ -251,25 +250,18 @@ test('an interrupted write can be ended, and says what GitHub has', async () => 
   assert.equal(ended.turns[1]?.written?.isAsAccepted, true)
 })
 
-// ---------------------------------------------------------------- idle
+// ---------------------------------------------------------------- closing
 
-test('the idle shutdown waits for a working run, and not for one that waits for an answer', async () => {
+test('closing would cut off a run that works, and not one that waits for an answer', async () => {
   const on = await server()
 
+  assert.equal(on.isWorking(), false)
   await runOf(await start(on))
-  on.pass(45)
-  assert.equal(on.idleMinutes(), 0)
-  // From when it ended, not from the last request.
+  assert.equal(on.isWorking(), true)
   on.programs[0]?.print(result(WRONG))
   on.programs[0]?.end()
-  await wait(20)
-  on.pass(29)
-  assert.equal(on.idleMinutes(), 29)
-  on.pass(2)
-  assert.equal(on.idleMinutes(), 31)
-  assert.equal(await on.isIdleTooLong(), false)
-  on.pass(24 * 60)
-  assert.equal(await on.isIdleTooLong(), true)
+  await settled(on)
+  assert.equal(on.isWorking(), false)
   assert.equal((await shown(await restart(on))).state, 'waiting')
 })
 

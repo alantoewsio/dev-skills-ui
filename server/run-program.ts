@@ -1,8 +1,6 @@
 // Runs a program to its end and returns what it printed.
 
-import { spawn } from 'node:child_process'
-
-import { spawnGuarded, stopProgram } from './guarded.ts'
+import { spawnCommand, spawnGuarded, stopProgram } from './guarded.ts'
 import { findProgram } from './programs.ts'
 import type { Env } from './programs.ts'
 
@@ -12,7 +10,7 @@ export type RunResult = { code: number; stdout: string; stderr: string; isNotFou
 const MOST_PRINTED = 64 * 1024 * 1024
 const LONGEST_MS = 120_000
 
-// With a `signal`, the program can be stopped: it runs under the guard, so it
+// With a `signal`, the program can be stopped: it is guarded, so it
 // also ends when the server does, and stopping it ends it with everything it
 // started. Stopped before it began, it never starts. A program that runs too
 // long or prints too much is ended the same way.
@@ -30,14 +28,13 @@ export const runProgram = async (
     return { code: 1, stdout: '', stderr: 'Stopped before it began.' }
   }
 
-  const [file = '', ...before] = program
-  const child = signal === undefined ? spawn(file, [...before, ...args], { cwd, env, windowsHide: true }) : spawnGuarded([...program, ...args], { cwd, env })
+  const child = signal === undefined ? spawnCommand([...program, ...args], { cwd, env }) : spawnGuarded([...program, ...args], { cwd, env })
   const printed = { stdout: '', stderr: '' }
   let why = ''
 
   const end = (reason: string) => {
     why ||= reason
-    void stopProgram(child, env)
+    void stopProgram(child)
   }
   const onAbort = () => end('Stopped.')
   const timer = setTimeout(() => end(`It ran for longer than ${LONGEST_MS / 1000} seconds.`), LONGEST_MS)
