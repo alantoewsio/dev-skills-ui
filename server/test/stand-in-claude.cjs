@@ -12,8 +12,8 @@ const print = line => process.stdout.write(`${JSON.stringify(line)}\n`)
 let session_id = '00000000-0000-4000-8000-000000000001'
 
 const useTool = async calls => {
-  const { command, args: toolArgs } = JSON.parse(args[args.indexOf('--mcp-config') + 1]).mcpServers['dev-skills']
-  const tool = spawn(command, toolArgs, { stdio: ['pipe', 'pipe', 'inherit'] })
+  const { command, args: toolArgs, env = {} } = JSON.parse(args[args.indexOf('--mcp-config') + 1]).mcpServers['dev-skills']
+  const tool = spawn(command, toolArgs, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'inherit'] })
   const waiting = new Map()
   let id = 0
 

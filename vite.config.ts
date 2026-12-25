@@ -1,6 +1,4 @@
-// Builds the browser client into dist/, which ships in the plugin: the
-// server serves it, so an install needs no build step. Rebuild with
-// `npm --prefix ui run build` after changing client/.
+// Builds the page into dist/, from which the server serves it.
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 

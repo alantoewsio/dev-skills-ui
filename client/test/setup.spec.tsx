@@ -131,7 +131,7 @@ test('after a reload the modal opens again where it was, and once closed the but
   await modal()
   page.unmount()
   render(<SetupSection project={BROKEN} />)
-  expect(within(await modal()).getByText('Issue tracker')).toBeTruthy()
+  expect(await within(await modal()).findByText('Issue tracker')).toBeTruthy()
   await u.click(within(await modal()).getByRole('button', { name: 'Close' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   cleanup()

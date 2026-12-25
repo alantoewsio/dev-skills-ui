@@ -4,12 +4,15 @@
   "description": "The dev-skills UI as a desktop app: its server, its page and its window.",
   "type": "module",
   "scripts": {
+    "start": "vite build && electron .",
+    "package": "node scripts/package.mjs",
     "build": "vite build",
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.json",
     "test": "npm run test:server && npm run test:browser",
     "test:server": "node --test \"server/test/*.spec.ts\"",
-    "test:browser": "vitest run"
+    "test:browser": "vitest run",
+    "server": "vite build && node server/main.ts"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
@@ -35,5 +38,6 @@
   "version": "0.1.0",
   "dependencies": {
     "koffi": "3.5.1"
-  }
+  },
+  "main": "shell/main.ts"
 }
