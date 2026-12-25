@@ -3,7 +3,7 @@
 
 import { join } from 'node:path'
 
-import { findCreateCommand, findRecordCommands } from '../../hooks/backlog.ts'
+import { findCreateCommand, findRecordCommands } from './backlog.ts'
 import {
   bodyParents,
   IDEA_STATUSES,

@@ -7,8 +7,8 @@
 
 import { join } from 'node:path'
 
-import { composeBody, fillArgv, findCreateCommand, findRecordCommands, parseRecord } from '../../hooks/backlog.ts'
-import type { RecordCommands } from '../../hooks/backlog.ts'
+import { composeBody, fillArgv, findCreateCommand, findRecordCommands, parseRecord } from './backlog.ts'
+import type { RecordCommands } from './backlog.ts'
 import type { Deps } from './deps.ts'
 import { fetchProject, TRACKER_DOC } from './project.ts'
 import type { Entry } from './registry.ts'

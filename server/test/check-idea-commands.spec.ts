@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
+import { pluginPath, skipWithoutPlugin } from './plugin.ts'
 import { SKILLS, syncShippedScript } from '../skills.ts'
 import type { SkillTarget } from '../skills.ts'
 
@@ -9,7 +10,7 @@ import type { SkillTarget } from '../skills.ts'
 // same list, written twice. This fails when one gains a command the other
 // lacks.
 
-const SKILL = new URL('../../../skills/planning/check-idea/SKILL.md', import.meta.url)
+const SKILL = pluginPath('skills', 'planning', 'check-idea', 'SKILL.md')
 const TARGET: SkillTarget = { idea: 42, repo: 'acme/app', releasesRepo: 'acme/releases', pluginRoot: '/plugin' }
 
 // The words of a command as the skill writes it. A quoted part is one word,
@@ -43,7 +44,7 @@ const skillCommands = (): string[] => {
   return cells.flatMap(cell => [...cell.matchAll(/`([^`]+)`/g)].map(([, code]) => code ?? '')).filter(code => /^(gh|git|node) /.test(code))
 }
 
-test("/check-idea's On GitHub table lists exactly the commands a reading turn may run", () => {
+test("/check-idea's On GitHub table lists exactly the commands a reading turn may run", { skip: skipWithoutPlugin }, () => {
   const written = skillCommands().map(command => JSON.stringify(asListed(wordsOf(command))))
   const listed = SKILLS.check.readCommands(TARGET).map(command => JSON.stringify(command))
 

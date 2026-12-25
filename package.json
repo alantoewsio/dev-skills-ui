@@ -1,7 +1,7 @@
 {
   "name": "dev-skills-ui",
   "private": true,
-  "description": "The dev-skills UI: a server the plugin starts with /dev-skills-ui, and its browser client (built into dist/, which ships).",
+  "description": "The dev-skills UI as a desktop app: its server, its page and its window.",
   "type": "module",
   "scripts": {
     "build": "vite build",
@@ -11,13 +11,6 @@
     "test:server": "node --test \"server/test/*.spec.ts\"",
     "test:browser": "vitest run"
   },
-  "dependencies": {
-    "@ui-sdk/core": "0.1.0-beta.25",
-    "@ui-sdk/react": "0.1.0-beta.25",
-    "marked": "^18.4.2",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -26,10 +19,16 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/react": "0.1.0-beta.25",
     "@vitejs/plugin-react": "^6.3.1",
     "happy-dom": "^21.0.4",
+    "marked": "^18.4.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "version": "0.1.0"
 }
