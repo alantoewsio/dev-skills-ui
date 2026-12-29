@@ -31,8 +31,8 @@ for (const arch of arches) {
   rmSync(stage, { recursive: true, force: true })
   mkdirSync(stage, { recursive: true })
 
-  for (const name of ['package.json', 'package-lock.json', 'dist', 'server', 'shell']) {
-    cpSync(join(root, name), join(stage, name), { recursive: true, filter: path => path !== join(root, 'server', 'test') })
+  for (const name of ['package.json', 'package-lock.json', 'assets', 'dist', 'server', 'setup', 'shell']) {
+    cpSync(join(root, name), join(stage, name), { recursive: true, filter: path => !/[\\/](server|setup)[\\/]test$|\.iss$/.test(path) })
   }
 
   // No scripts: koffi's native file comes ready made, as a package of its own.
@@ -50,6 +50,8 @@ for (const arch of arches) {
     overwrite: true,
     prune: false,
     quiet: true,
+    icon: join(root, 'assets', 'icon.ico'),
+    win32metadata: { CompanyName: 'alantoewsio', FileDescription: 'dev-skills UI', ProductName: 'dev-skills UI' },
   })
 
   console.log(folder)

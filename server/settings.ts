@@ -5,7 +5,7 @@
 
 import { join } from 'node:path'
 
-import type { Deps } from './deps.ts'
+import type { Deps, Files } from './deps.ts'
 import { isModel, isPermissionMode } from './harness.ts'
 import { HARNESS_IDS, harnessOf, isHarness } from './harness-list.ts'
 import { samePath } from './registry.ts'
@@ -148,4 +148,18 @@ export const createSettingsWriter = (deps: Deps) => {
 
     return mine
   }
+}
+
+// The machine's default harness, as the installer sets it before the app has
+// started. A file that can't be read is left as it is, since the user may
+// want to correct it.
+export const saveMachineHarness = async (files: Files, dataDir: string, harness: HarnessId): Promise<void> => {
+  const path = settingsPath(dataDir)
+  const saved: unknown = (await files.exists(path)) ? JSON.parse(await files.read(path)) : {}
+
+  if (!isObject(saved)) {
+    throw new Error(`${path} can't be read.`)
+  }
+
+  await files.write(path, `${JSON.stringify({ ...saved, machine: { ...(isObject(saved.machine) ? saved.machine : {}), harness } }, null, 2)}\n`)
 }

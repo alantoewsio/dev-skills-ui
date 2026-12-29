@@ -6,11 +6,13 @@
   "scripts": {
     "start": "vite build && electron .",
     "package": "node scripts/package.mjs",
+    "installer": "node scripts/installer.mjs",
+    "icon": "electron scripts/icon.mjs",
     "build": "vite build",
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.json",
     "test": "npm run test:server && npm run test:browser",
-    "test:server": "node --test \"server/test/*.spec.ts\"",
+    "test:server": "node --test \"server/test/*.spec.ts\" \"setup/test/*.spec.ts\"",
     "test:browser": "vitest run",
     "server": "vite build && node server/main.ts"
   },

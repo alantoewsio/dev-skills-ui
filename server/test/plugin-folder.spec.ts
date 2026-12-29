@@ -56,3 +56,11 @@ test('without the plugin the problem says how to get it', async () => {
 
   assert.match('problem' in found ? found.problem : '', /not installed/)
 })
+
+test('without one in Claude Code, it is the newest that Codex has installed', async () => {
+  const { home, at } = await setUp(() => [])
+  const cache = '.codex/plugins/cache/dev-skills/dev-skills'
+
+  await Promise.all(['1.9.0', '1.10.0'].map(version => makePlugin(at(`${cache}/${version}`))))
+  assert.deepEqual(await findPlugin(realFiles, { env: {}, home, setting: null }), { folder: at(`${cache}/1.10.0`), version: '1.2.3', from: 'installed' })
+})

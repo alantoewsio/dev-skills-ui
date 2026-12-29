@@ -20,6 +20,35 @@ The folder is optional. It adds the project it belongs to and opens it. With the
 
 To work on the page or the server, `npm start` runs the app from the source, and `npm run server -- --data <folder>` runs the server alone and prints an address for a browser.
 
+## Build the installer
+
+On Windows, with [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 or newer (`winget install JRSoftware.InnoSetup`):
+
+```sh
+npm run installer                 # packages the app, then out/installer/dev-skills-ui-<version>-<architecture>-setup.exe
+npm run installer -- x64 arm64    # for the architectures named
+```
+
+The version is the one in `package.json`. To publish a release, tag it `v<version>` and attach everything in `out/installer`, built for both architectures in one go. `latest.ini` is there for older installers: it names the version and the SHA-256 of each installer.
+
+The installer isn't signed. Windows SmartScreen says so for one downloaded with a browser: **More info**, then **Run anyway**.
+
+`npm run icon` draws the icon again after a change to an SVG in `assets/`.
+
+## Install it
+
+Run the installer for your architecture. It installs for you alone, without an administrator, and:
+
+1. looks for a newer release on GitHub, and offers to download and start that installer instead. It starts a download only if its SHA-256 is the one the release names. With no release, or offline, it goes on.
+2. looks for `claude` and `codex` on the PATH. If it finds one, that is the default harness; if it finds both, you choose. The Claude or Codex desktop app alone doesn't count, since Skill runs need the command-line program.
+3. asks where to add icons. Windows lets no installer pin to the taskbar, so for that one the app asks when it first starts, and Windows has you confirm. Where Windows refuses, the app says how to do it by hand.
+4. installs the `dev-skills` plugin in each harness it found, or updates it.
+5. offers to start the app.
+
+Run a newer installer to update. It offers what you chose the last time, and asks you to close the app if it is open. Uninstalling leaves the data folder.
+
+For an install without windows, use `/VERYSILENT`, with `/HARNESS=claude` or `codex` and `/TASKS="desktop,start,start\taskbar"` as you like. It doesn't look for a newer release or start the app, and fails if the app is open.
+
 ## Settings
 
 The app keeps its data in a folder of its own: `%APPDATA%\dev-skills-ui` on Windows, `~/Library/Application Support/dev-skills-ui` on macOS. `DEV_SKILLS_UI_DATA` names another, and an app with another data folder runs beside the first.
@@ -29,6 +58,7 @@ The skills come from the `dev-skills` plugin. The first of these that is set dec
 1. `DEV_SKILLS_PLUGIN` in the environment.
 2. `pluginFolder` in `app-settings.json` in the data folder, with `/` in the path or `\\` for each `\`.
 3. The plugin that Claude Code has installed.
+4. The plugin that Codex has installed.
 
 ## Test it
 
@@ -39,11 +69,12 @@ npm test
 
 Three tests compare the server with the plugin's skills. They are skipped unless `DEV_SKILLS_PLUGIN` names a plugin folder.
 
-Two checks drive the packaged app on Windows, each with a data folder of its own that it deletes:
+Three checks drive the packaged app on Windows, each with a data folder of its own that it deletes:
 
 ```sh
 node check/ends.mjs 10                          # what is left when it ends, with stand-in agents
 node check/page.mjs <repo folder> <image folder>   # every section, on a real repo it only reads
+node check/installer.mjs [<image folder>]          # test installers with stand-in harnesses and releases, in about 90 seconds
 ```
 
 ## Where the code came from

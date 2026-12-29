@@ -13,13 +13,18 @@ import { join, resolve } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
 
-import { readAppSettings, savePort } from '../server/app-settings.ts'
+import { readAppSettings, saveAskToPin, savePort } from '../server/app-settings.ts'
 import { realFiles } from '../server/deps.ts'
 import { findPlugin } from '../server/plugin-folder.ts'
 import { serve } from '../server/serve.ts'
 import type { Served, ServeOptions } from '../server/serve.ts'
+import { askToPin } from './taskbar.ts'
 
 const HOST = '127.0.0.1'
+
+// The installer's shortcuts have the same id (setup/installer.iss), so Windows
+// knows the window, a shortcut and an icon on the taskbar for one app.
+const APP_ID = 'alantoewsio.dev-skills-ui'
 
 // The folder this start was given, as a full path. What Chromium takes for
 // itself starts with a dash.
@@ -83,6 +88,7 @@ const start = async () => {
     minWidth: 480,
     minHeight: 400,
     title: 'dev-skills UI',
+    icon: join(import.meta.dirname, '..', 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   })
@@ -224,6 +230,20 @@ const start = async () => {
   if ('problem' in plugin) {
     await tell('Skill runs will not work: the dev-skills plugin was not found.', `${plugin.problem}\n\nEverything else works.`)
   }
+
+  // The user ticked the taskbar icon in the installer. Windows lets only the
+  // app itself ask, and has the user confirm. It is asked once.
+  if (settings.askToPin && app.isPackaged) {
+    await saveAskToPin(realFiles, dataDir, false)
+
+    if ((await askToPin().catch(() => 'cannot')) === 'cannot') {
+      await tell('Windows does not let this app ask for its taskbar icon here.', 'To add it yourself, right-click the dev-skills UI icon on the taskbar while the app is open, and choose Pin to taskbar.')
+    }
+  }
+}
+
+if (app.isPackaged) {
+  app.setAppUserModelId(APP_ID)
 }
 
 if (process.env.DEV_SKILLS_UI_DATA) {

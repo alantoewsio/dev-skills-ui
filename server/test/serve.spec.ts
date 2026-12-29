@@ -85,7 +85,7 @@ test('the app makes its own token once, and keeps what the user wrote in the set
   assert.match(first.token, /^[0-9a-f]{48}$/)
   assert.equal(first.port, null)
   await savePort(realFiles, dataDir, 50123)
-  assert.deepEqual(await readAppSettings(realFiles, dataDir), { token: first.token, port: 50123, pluginFolder: 'C:/skills' })
+  assert.deepEqual(await readAppSettings(realFiles, dataDir), { token: first.token, port: 50123, pluginFolder: 'C:/skills', askToPin: false })
 })
 
 test('settings that are no JSON are told and left as they are', async () => {
