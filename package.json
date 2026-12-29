@@ -1,6 +1,7 @@
 {
   "name": "dev-skills-ui",
   "private": true,
+  "license": "MIT",
   "description": "The dev-skills UI as a desktop app: its server, its page and its window.",
   "type": "module",
   "scripts": {
