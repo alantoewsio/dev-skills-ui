@@ -175,3 +175,29 @@ test('a refused folder is told on the page, until the next try', async () => {
   await u.click(await browse())
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
 })
+
+test('after a reload, a setup held at the billing question says it has not started', async () => {
+  mount(NEEDS_SETUP)
+  api.isApiKey = true
+  await user().click(await browse())
+  await within(await modal()).findByRole('alert')
+  cleanup()
+  render(<App />)
+  expect(await within(await modal()).findByText(/Setup hasn’t started/)).toBeTruthy()
+  expect(within(await modal()).queryByText('Starting setup…')).toBeNull()
+  expect(starts()).toHaveLength(1)
+})
+
+test('a pick that takes a while does not pull the user back from a project they opened meanwhile', async () => {
+  mount(OPENED)
+  let picked: () => void = () => undefined
+
+  api.browse = () => new Promise(resolve => (picked = () => resolve({ slug: 'app' })))
+  await user().click(await browse())
+  visit('/other/')
+  await act(async () => {
+    picked()
+    await new Promise(resolve => setTimeout(resolve, 20))
+  })
+  expect(location.pathname).toBe('/other/')
+})

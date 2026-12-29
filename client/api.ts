@@ -74,12 +74,15 @@ export const useProjects = () => useResource<ProjectSummary[]>('/_/api/projects'
 // Whether this page is in the app's own window, which can browse for a folder.
 export const useAppInfo = () => useResource<{ canBrowse: boolean }>('/_/api/app')
 
-// Has the user pick a folder in the system's dialog: its project's slug, now
-// known to the app, null when they cancelled, or why it can't be opened.
-export const browseForProject = async (): Promise<{ slug: string | null } | { error: string }> => {
+// What the user's folder came to: its project's slug, now known to the app,
+// null when they cancelled, or why it can't be opened.
+export type Picked = { slug: string | null } | { error: string }
+
+// Has the user pick a folder in the system's dialog.
+export const browseForProject = async (): Promise<Picked> => {
   try {
     const answer = await fetch('/_/api/browse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
-    const picked = (await answer.json()) as { slug: string | null } | { error: string }
+    const picked = (await answer.json()) as Picked
 
     if ('slug' in picked && picked.slug !== null) {
       invalidate()

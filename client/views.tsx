@@ -106,7 +106,7 @@ export function StatusBlock({ project }: { project: Project }) {
       <p className="muted small">
         Local folder <code>{project.local.path}</code>
         {project.url === '' ? (
-          ', which has no GitHub repo.'
+          '.'
         ) : (
           <>
             , compared with{' '}

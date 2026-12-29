@@ -3,6 +3,7 @@
 // requests the page sends, with every request recorded. A test sets what the
 // agent replies with `reply` (or `replySetup`).
 import { attachmentProblem, attachmentType } from '../../server/shared.ts'
+import type { Picked } from '../api.ts'
 import type { HarnessId, HarnessStatus, Launch, LaunchConfig, Lookup, PermissionPrompt, PrCheck, Project, Question, RunReply, RunTurn, SkillRun, StageTokens, UatPlan, UatResult } from '../../server/types.ts'
 
 export const SLUG = 'app'
@@ -138,7 +139,7 @@ export const fakeApi = (
   // Whether the page is in the app's window, and what its folder dialog
   // comes to: the project's slug, null when cancelled, or a refusal.
   let canBrowse = false
-  let browse: () => Promise<{ slug: string | null } | { error: string }> = async () => ({ slug: null })
+  let browse: () => Promise<Picked> = async () => ({ slug: null })
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
   const base = `/_/api/projects/${SLUG}`
 

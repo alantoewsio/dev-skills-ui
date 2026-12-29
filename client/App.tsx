@@ -1,6 +1,6 @@
 // The Workspace layout (variation A of the prototype): recent projects as
 // tabs across the top, a sidebar of sections, and each section a list
-// beside the picked item's detail. The homepage lists every project.
+// beside the picked item's detail. The Projects page lists every project.
 import * as React from 'react'
 
 import { browseForProject, useAppInfo, useProject, useProjects, useRunsOverview } from './api.ts'
@@ -118,7 +118,7 @@ export function App() {
         ) : (
           // Images in a project's text may show its own files.
           <ProjectFiles key={project.data.slug} value={project.data.slug}>
-            <ProjectView project={project.data} section={route.section} id={route.id} isPicked={isAtPicked} onPickedSeen={() => setPicked(null)} />
+            <ProjectView project={project.data} section={route.section} id={route.id} onPickHandled={isAtPicked ? () => setPicked(null) : undefined} />
           </ProjectFiles>
         )}
       </main>
@@ -147,7 +147,8 @@ function Home({ projects, error, onPicked }: { projects: ProjectSummary[] | null
 
     if ('error' in picked) {
       setRefusal(picked.error)
-    } else if (picked.slug !== null) {
+    } else if (picked.slug !== null && location.pathname === href()) {
+      // Whoever opened another project meanwhile stays there.
       onPicked(picked.slug)
     }
   }
@@ -260,13 +261,13 @@ const useFlyout = (slug: string) => {
   }
 }
 
-function ProjectView({ project, section, id, isPicked, onPickedSeen }: {
+function ProjectView({ project, section, id, onPickHandled }: {
   project: Project
   section: Section
   id: string | null
-  // Just picked with Browse…: see to its setup, once.
-  isPicked: boolean
-  onPickedSeen: () => void
+  // Only for a project just picked with Browse…, whose setup the Status page
+  // then sees to, once.
+  onPickHandled: (() => void) | undefined
 }) {
   const [isFiling, setFiling] = React.useState(false)
   const [openPr, setOpenPr] = React.useState<PR | null>(null)
@@ -294,7 +295,7 @@ function ProjectView({ project, section, id, isPicked, onPickedSeen }: {
       {section === 'status' && (
         <div className="a-pad">
           <StatusBlock project={project} />
-          <SetupSection project={project} isPicked={isPicked} onPickedSeen={onPickedSeen} />
+          <SetupSection project={project} onPickHandled={onPickHandled} />
           <WaitingNote project={project} />
           <TestSummary project={project} />
           <ReleaseTickets project={project} onOpenPr={setOpenPr} />

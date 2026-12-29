@@ -354,14 +354,23 @@ const currentBranch = async (deps: Deps, path: string): Promise<string> => {
   return head.code === 0 ? head.stdout : ok(deps, path, ['git', 'symbolic-ref', '--short', 'HEAD'])
 }
 
-// What gh reads of the project's GitHub repo. For a project known to have
-// none, gh failing means there is nothing to read, so setup can still run; it
-// is asked all the same, as the project may have been given a remote since.
-const fromGitHub = async <T>(entry: Entry, reading: Promise<T>, none: T): Promise<T> => {
+// Whether gh failed for want of a GitHub repo. A project known to have none
+// fails in other words too, such as when gh isn't signed in. GitHub says
+// "could not resolve" of a repo this login may not see as well, so that one
+// is told, unless the project has yet to be set up.
+const isWithoutRepo = async (deps: Deps, entry: Entry, { message }: CommandError): Promise<boolean> =>
+  entry.owner === '' ||
+  /no git remotes found|none of the git remotes configured/.test(message) ||
+  (message.includes('Could not resolve to a Repository') && (await trackerProblem(deps, entry.path)) !== null)
+
+// What gh reads of the project's GitHub repo, or `none` when it has no such
+// repo, so its setup can still run. gh is asked whatever the registry says,
+// as the project may have been given a remote since.
+const fromGitHub = async <T>(deps: Deps, entry: Entry, reading: Promise<T>, none: T): Promise<T> => {
   try {
     return await reading
   } catch (error) {
-    if (entry.owner === '' && error instanceof CommandError) {
+    if (error instanceof CommandError && (await isWithoutRepo(deps, entry, error))) {
       return none
     }
 
@@ -404,8 +413,8 @@ export const loadProject = async (deps: Deps, entry: Entry, options: { fetch: bo
     listBranches(deps, path),
     maybe(deps, path, ['git', 'log', `origin/${main}`, '-12', '--format=%h%x09%an%x09%aI%x09%s'], ''),
     maybe(deps, path, ['gh', 'run', 'list', '--branch', main, '--limit', '10', '--json', RUN_FIELDS], '[]'),
-    fromGitHub(entry, listPrs(deps, entry), []),
-    fromGitHub(entry, listIssues(deps, path), '[]'),
+    fromGitHub(deps, entry, listPrs(deps, entry), []),
+    fromGitHub(deps, entry, listIssues(deps, path), '[]'),
     maybe(deps, path, ['gh', 'label', 'list', '--limit', '200', '--json', 'name,color,description'], '[]'),
     maybe(deps, path, ['git', 'describe', '--tags', '--abbrev=0', `origin/${main}`], ''),
     trackerProblem(deps, path),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { repo } from './fixture.ts'
+import { projectFiles, repo } from './fixture.ts'
 import { DATA, fail, fake, registryWith, when } from './harness.ts'
 import type { Project } from '../types.ts'
 
@@ -53,4 +53,26 @@ test('with a GitHub repo, gh failing is still told, not shown as an empty projec
 
   assert.notEqual(answer.status, 200)
   assert.match(((await answer.json()) as { error: string }).error, /Bad credentials/)
+})
+
+const GITHUB = { [`${DATA}/ui-registry.json`]: registryWith({ slug: 'app', path: '/repo/app' }), '/repo/app/.keep': '' }
+const UNRESOLVED = fail("GraphQL: Could not resolve to a Repository with the name 'acme/app'. (repository)")
+
+test('a project whose GitHub repo is not there, or whose remote is gone, loads so that it can be set up', async () => {
+  for (const said of [UNRESOLVED, NO_REMOTE, fail('none of the git remotes configured for this repository point to a known GitHub host.')]) {
+    const server = await fake({ files: GITHUB, answers: [when(['gh'], said), ...repo()] })
+    const answer = await server.get('/_/api/projects/app')
+
+    assert.equal(answer.status, 200, said.stderr)
+    assert.equal(((await answer.json()) as Project).trackerProblem, 'No docs/agents/issue-tracker.md here.')
+  }
+})
+
+// GitHub says the same of a repo this login may not see.
+test('a project that is set up tells that its GitHub repo can’t be found', async () => {
+  const server = await fake({ files: projectFiles(), answers: [when(['gh'], UNRESOLVED), ...repo()] })
+  const answer = await server.get('/_/api/projects/app')
+
+  assert.notEqual(answer.status, 200)
+  assert.match(((await answer.json()) as { error: string }).error, /Could not resolve/)
 })
