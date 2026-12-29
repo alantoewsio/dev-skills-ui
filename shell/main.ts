@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
 
+import { WINDOW_AGENT } from '../server/app.ts'
 import { readAppSettings, saveAskToPin, savePort } from '../server/app-settings.ts'
 import { realFiles } from '../server/deps.ts'
 import { findPlugin } from '../server/plugin-folder.ts'
@@ -80,9 +81,14 @@ const start = async () => {
     version: app.getVersion(),
     host: HOST,
     stop: () => app.quit(),
+    // Asked for by the window's page, so the window is there by then.
+    pickFolder: async () => (await dialog.showOpenDialog(window, { title: 'Open a project folder', properties: ['openDirectory'] })).filePaths[0] ?? null,
   })
 
   await savePort(realFiles, dataDir, served.port)
+
+  // Tells the server its requests from those of a browser elsewhere.
+  session.defaultSession.setUserAgent(`${session.defaultSession.getUserAgent()} ${WINDOW_AGENT}`)
 
   const window = new BrowserWindow({
     width: 1360,

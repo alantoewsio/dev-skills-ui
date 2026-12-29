@@ -47,6 +47,9 @@ export type Deps = {
   port: number
   // Called by POST /_/api/stop, after the answer is sent.
   stop: () => void
+  // Asks the user for a folder in the system's own dialog; null when they
+  // cancel. Only the app's window has one.
+  pickFolder?: () => Promise<string | null>
   // A built client file by its path under the client folder, or null.
   asset: (path: string) => Promise<{ body: Buffer | string; type: string } | null>
 }

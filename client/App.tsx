@@ -1,9 +1,9 @@
 // The Workspace layout (variation A of the prototype): recent projects as
 // tabs across the top, a sidebar of sections, and each section a list
-// beside the picked item's detail. The homepage lists every project.
+// beside the picked item's detail. The Projects page lists every project.
 import * as React from 'react'
 
-import { useProject, useProjects, useRunsOverview } from './api.ts'
+import { browseForProject, useAppInfo, useProject, useProjects, useRunsOverview } from './api.ts'
 import type { Project, ProjectSummary, RunsAtAGlance } from './api.ts'
 import { AddIdeaButton, Button, FileIssueButton, FileIssueDialog, Filter, ItemList, Pager, ProjectFiles, ProjectSearch, ProjectTabs, behindText, useProjectDirectory } from './components.tsx'
 import { GROOM, GroomingFlyout, PageWithFlyout } from './flyout.tsx'
@@ -65,6 +65,21 @@ export function App() {
   const projects = useProjects()
   const project = useProject(route.slug)
   const summary = projects.data?.find(one => one.slug === route.slug)
+  // The project just picked with Browse…, until its Status page has seen to
+  // its setup. Leaving that page first drops it, so no later visit starts one.
+  const [picked, setPicked] = React.useState<string | null>(null)
+  const isAtPicked = picked !== null && route.slug === picked && route.section === 'status'
+
+  React.useEffect(() => {
+    if (!isAtPicked) {
+      setPicked(null)
+    }
+  }, [isAtPicked])
+
+  const openPicked = (slug: string) => {
+    go(slug)
+    setPicked(slug)
+  }
 
   return (
     <div className="a-shell">
@@ -95,7 +110,7 @@ export function App() {
       </nav>
       <main className="a-main">
         {route.slug === null ? (
-          <Home projects={projects.data} error={projects.error} />
+          <Home projects={projects.data} error={projects.error} onPicked={openPicked} />
         ) : project.data === null ? (
           <p className={project.error ? 'notice' : 'loading'}>{project.error ?? 'Reading the project from git and GitHub…'}</p>
         ) : project.data.missing ? (
@@ -103,7 +118,7 @@ export function App() {
         ) : (
           // Images in a project's text may show its own files.
           <ProjectFiles key={project.data.slug} value={project.data.slug}>
-            <ProjectView project={project.data} section={route.section} id={route.id} />
+            <ProjectView project={project.data} section={route.section} id={route.id} onPickHandled={isAtPicked ? () => setPicked(null) : undefined} />
           </ProjectFiles>
         )}
       </main>
@@ -121,8 +136,22 @@ function ProjectFacts({ project }: { project: ProjectSummary }) {
   return behind === null ? <span className="badge sync-ok">default branch in sync</span> : <span className="badge sync-behind" title={behind}>{project.behind?.branch} {project.behind?.count} behind</span>
 }
 
-function Home({ projects, error }: { projects: ProjectSummary[] | null; error: string | null }) {
+function Home({ projects, error, onPicked }: { projects: ProjectSummary[] | null; error: string | null; onPicked: (slug: string) => void }) {
   const directory = useProjectDirectory(projects ?? [], 10)
+  const { data: app } = useAppInfo()
+  const [refusal, setRefusal] = React.useState<string | null>(null)
+
+  const browse = async () => {
+    setRefusal(null)
+    const picked = await browseForProject()
+
+    if ('error' in picked) {
+      setRefusal(picked.error)
+    } else if (picked.slug !== null && location.pathname === href()) {
+      // Whoever opened another project meanwhile stays there.
+      onPicked(picked.slug)
+    }
+  }
 
   if (projects === null) {
     return <p className={error ? 'notice' : 'loading'}>{error ?? 'Reading the projects…'}</p>
@@ -130,9 +159,27 @@ function Home({ projects, error }: { projects: ProjectSummary[] | null; error: s
 
   return (
     <section className="a-home">
-      <h1>Projects</h1>
+      <div className="a-home-head">
+        <h1>Projects</h1>
+        {app?.canBrowse === true && (
+          <Button className="btn btn-primary" onClick={browse}>
+            Browse…
+          </Button>
+        )}
+      </div>
+      {refusal !== null && (
+        <p className="notice" role="alert">
+          {refusal}
+        </p>
+      )}
       <p className="muted">
-        Every project this app was opened on, most recently used first. To add one, start the app with its folder: <code>dev-skills &lt;folder&gt;</code>
+        Every project this app was opened on, most recently used first.
+        {app?.canBrowse === false && (
+          <>
+            {' '}
+            To add one, start the app with its folder: <code>dev-skills &lt;folder&gt;</code>
+          </>
+        )}
       </p>
       <ProjectSearch value={directory.query} onChange={directory.setQuery} count={directory.matches.length} total={directory.total} />
       {directory.matches.length === 0 ? (
@@ -214,7 +261,14 @@ const useFlyout = (slug: string) => {
   }
 }
 
-function ProjectView({ project, section, id }: { project: Project; section: Section; id: string | null }) {
+function ProjectView({ project, section, id, onPickHandled }: {
+  project: Project
+  section: Section
+  id: string | null
+  // Only for a project just picked with Browse…, whose setup the Status page
+  // then sees to, once.
+  onPickHandled: (() => void) | undefined
+}) {
   const [isFiling, setFiling] = React.useState(false)
   const [openPr, setOpenPr] = React.useState<PR | null>(null)
   const runs = useRunsOverview(project.slug)
@@ -241,7 +295,7 @@ function ProjectView({ project, section, id }: { project: Project; section: Sect
       {section === 'status' && (
         <div className="a-pad">
           <StatusBlock project={project} />
-          <SetupSection project={project} />
+          <SetupSection project={project} onPickHandled={onPickHandled} />
           <WaitingNote project={project} />
           <TestSummary project={project} />
           <ReleaseTickets project={project} onOpenPr={setOpenPr} />

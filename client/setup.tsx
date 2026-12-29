@@ -85,8 +85,9 @@ const buttonOf = (project: Project, run: SkillRun | null): { label: string; isPr
       : { label: 'Re-run setup', isPrimary: false }
 
 // The tracker problem, if the project has one, and the setup button beside
-// it; and the Setup run's modal.
-export function SetupSection({ project }: { project: Project }) {
+// it; and the Setup run's modal. A project just picked with Browse…
+// (`onPickHandled` is there) has its setup begun, or resumed, without a click.
+export function SetupSection({ project, onPickHandled }: { project: Project; onPickHandled?: () => void }) {
   const setup = useProjectRun(project.slug, SETUP)
   const modal = useSetupOpen(project.slug)
   const { trouble, isPending, during } = useDuring()
@@ -117,6 +118,24 @@ export function SetupSection({ project }: { project: Project }) {
       void during(isBillingAccepted => setup.start(isBillingAccepted))
     }
   }
+
+  const hasHandledPick = React.useRef(false)
+  const isPicked = onPickHandled !== undefined
+
+  React.useEffect(() => {
+    if (!isPicked || !setup.isLoaded || hasHandledPick.current) {
+      return
+    }
+
+    hasHandledPick.current = true
+    onPickHandled()
+
+    if (project.trackerProblem !== null || (setup.run !== null && !isEndedRun(setup.run))) {
+      // Where the focus goes when the modal closes.
+      document.getElementById(SETUP_BUTTON)?.focus()
+      begin()
+    }
+  }, [isPicked, setup.isLoaded])
 
   return (
     <div className="setup">
@@ -180,7 +199,7 @@ function SetupRunView({ project, setup, trouble, isPending, during }: {
     <>
       <SetupNotes project={project} run={run} />
       {trouble}
-      {run === null && <p className="muted">{isLoaded ? 'Starting setup…' : 'Reading the run…'}</p>}
+      {run === null && <p className="muted">{!isLoaded ? 'Reading the run…' : isPending ? 'Starting setup…' : 'Setup hasn’t started. The setup button starts it.'}</p>}
       {run !== null && (
         <RunRounds
           run={run}

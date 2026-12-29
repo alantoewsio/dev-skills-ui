@@ -57,7 +57,7 @@ const normal = (path: string) => path.replaceAll('\\', '/')
 // The fake starts with `answers` (the first that answers wins), any files,
 // a gh/git that answers everything else with empty success, and no codex.
 export const fake = async (
-  options: { answers?: Answer[]; files?: Record<string, string>; dataDir?: string; now?: string; token?: string; env?: Record<string, string>; stream?: Streamer; pluginRoot?: string; skills?: SkillRegistry } = {},
+  options: { answers?: Answer[]; files?: Record<string, string>; dataDir?: string; now?: string; token?: string; env?: Record<string, string>; stream?: Streamer; pluginRoot?: string; skills?: SkillRegistry; pickFolder?: Deps['pickFolder']; userAgent?: string } = {},
 ): Promise<Fake> => {
   const files = new Map(Object.entries(options.files ?? {}).map(([path, text]) => [normal(path), text]))
   const ran: Fake['ran'] = []
@@ -178,6 +178,7 @@ export const fake = async (
     stop: () => {
       isStopped = true
     },
+    pickFolder: options.pickFolder,
     asset: async path => (path === 'index.html' ? { body: '<!doctype html><div id="root"></div>', type: 'text/html' } : null),
   }
 
@@ -189,6 +190,7 @@ export const fake = async (
 
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   const cookie = `dev_skills_ui=${encodeURIComponent(TOKEN)}`
+  const headers = { cookie, ...(options.userAgent === undefined ? {} : { 'user-agent': options.userAgent }) }
 
   return {
     url,
@@ -196,9 +198,9 @@ export const fake = async (
     programs,
     files,
     answers,
-    get: path => fetch(`${url}${path}`, { headers: { cookie } }),
+    get: path => fetch(`${url}${path}`, { headers }),
     post: (path, body) =>
-      fetch(`${url}${path}`, { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      fetch(`${url}${path}`, { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     stopped: () => isStopped,
     pass: minutes => {
       passed += minutes * 60_000

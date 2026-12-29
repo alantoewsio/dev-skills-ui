@@ -4,7 +4,7 @@
 
 The dev-skills UI is a desktop app for the projects you work on with dev-skills. You start it like any other program, on its own or with a project's folder: `dev-skills <folder>`. It has one window. A small server runs inside the app while that window is open, and both end when you close it, with every agent they started. On Windows it has an installer, attached to each [release](https://github.com/alantoewsio/dev-skills-ui/releases); the [README](../README.md) says what it does and how to build the app yourself.
 
-The homepage (`/`) lists every project the app was opened on, most recently used first, with its folder and whether its default branch is behind GitHub. Starting the app with a folder adds the project it belongs to, and opens it. Each project lives at its own address: `/<repo>/` first, then `/<owner>-<repo>/` when two projects share a repo name, then a `-2` suffix. Open projects sit in tabs across the top.
+The Projects page (`/`) lists every project the app was opened on, most recently used first, with its folder and whether its default branch is behind GitHub. **Browse…** there, or starting the app with a folder, adds the project the folder belongs to, and opens it. Each project lives at its own address: `/<repo>/` first, then `/<owner>-<repo>/` when two projects share a repo name, then a `-2` suffix. Open projects sit in tabs across the top.
 
 The skills come from the `dev-skills` plugin that Claude Code or Codex has installed, or from a folder you name (see **Where do the skills come from?** below). Without the plugin the app says so when it starts, and everything but Skill runs and the count of work waiting to be marked still works.
 
@@ -66,7 +66,7 @@ Once the pull request is open, the rail's **UAT** stage is there to try it. **Bu
 - **Rounds** holds each section the skill presents as a question, with its recommendation and the other choices it offers. Above them, a note counts the project's uncommitted files, since setup writes its files beside them. Once you pick a tracker other than GitHub, another note says that the UI's Ideas, PRs and Issues pages won't work with it.
 - **Side chat** shows what the skill found (the remote, existing docs, the agent file, glossary and ADR folders) and takes your messages.
 
-Where the skill shows its draft, the modal shows each file it would write as a diff against the file as it is now (a new file against nothing) and each command word for word. A draft may hold only the files and commands `/setup-dev-skills` writes; anything else fails the turn. **Revise** sends what to change through the Side chat, and the agent gives the whole draft again. **Approve and write** has the server write exactly those files, then one more turn runs exactly those commands. Setup ends on a list of what each write came to: the files written, the labels created, the other commands run, and any command the draft didn't hold, refused, each with its error when it failed. Nothing is committed: no branch, no pull request. The project's page then reads the project again, so the button and any tracker note follow, and its GitHub repo is worked out again from its remote, so a remote setup has just added works at once. Closing the modal leaves the run going; the button reopens it, and so does a reload. **Stop** asks before it ends the run.
+Where the skill shows its draft, the modal shows each file it would write as a diff against the file as it is now (a new file against nothing) and each command word for word. A draft may hold only the files and commands `/setup-dev-skills` writes; anything else fails the turn. **Revise** sends what to change through the Side chat, and the agent gives the whole draft again. **Approve and write** has the server write exactly those files, then one more turn runs exactly those commands. Setup ends on a list of what each write came to: the files written, the labels created, the other commands run, and any command the draft didn't hold, refused, each with its error when it failed. Nothing is committed: no branch, no pull request. The project's page then reads the project again, so the button and any tracker note follow, and its GitHub repo is worked out again from its remote, so a remote setup has just added works at once. A project you open with **Browse…** has its Setup run started for you, once, when its button would read **Set up dev skills**; an unfinished run is reopened instead. Closing the modal leaves the run going; the button reopens it, and so does a reload. **Stop** asks before it ends the run.
 
 ## When to reach for it
 
@@ -81,7 +81,7 @@ For a skill the UI has no button for, such as `/sync-shipped`, run it in a sessi
 
 ## Common questions
 
-**How do I add a project?** Start the app with its folder, or any folder inside it: `dev-skills <folder>`. When the app is already open, that brings its window forward and opens the project there; there is only ever one window. A folder that isn't in a git repository is refused, with the reason. The page has no button to add a project or to take one off the homepage.
+**How do I add a project?** Press **Browse…** on the Projects page and pick its folder, or any folder inside it. When the project isn't set up yet, that starts its setup too. Or start the app with the folder: `dev-skills <folder>`, which starts no setup. When the app is already open, that brings its window forward and opens the project there; there is only ever one window. A folder that isn't in a git repository is refused, with the reason. A project with no GitHub repo opens with no pull requests or Issues, so you can set it up. **Browse…** shows only in the app's own window, not when the page is open in a browser. There is no button to take a project off the Projects page.
 
 **What happens when I close the window?** The app ends, and with it the server, every agent and every command they started. If a Skill run or a Build is working, it asks first: **Keep working** or **Close anyway**. One that only waits for your answer is saved already, so nothing is asked. A program started with **Build and launch** ends too, without a question.
 
@@ -166,7 +166,7 @@ For a skill the UI has no button for, such as `/sync-shipped`, run it in a sessi
 ## It's working if
 
 - Starting the app with a project's folder opens its window on that project's page.
-- The homepage lists every project you have opened it on.
+- The Projects page lists every project you have opened it on, and **Browse…** adds another.
 - Starting it a second time, with another folder, switches the open window to that project.
 - After you close the window, Task Manager shows no `dev-skills` program, and no `claude` or `codex` that the app started.
 - Voting on an Idea in the UI changes its Score on the tracker, and the change shows in the dev-skills pane after the next turn.

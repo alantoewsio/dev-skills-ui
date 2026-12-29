@@ -104,11 +104,18 @@ export function StatusBlock({ project }: { project: Project }) {
         </div>
       </div>
       <p className="muted small">
-        Local folder <code>{project.local.path}</code>, compared with{' '}
-        <a href={project.url} target="_blank" rel="noreferrer">
-          {project.name}
-        </a>
-        . Fetched when the page opened.
+        Local folder <code>{project.local.path}</code>
+        {project.url === '' ? (
+          '.'
+        ) : (
+          <>
+            , compared with{' '}
+            <a href={project.url} target="_blank" rel="noreferrer">
+              {project.name}
+            </a>
+            . Fetched when the page opened.
+          </>
+        )}
       </p>
     </div>
   )

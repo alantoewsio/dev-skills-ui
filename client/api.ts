@@ -71,6 +71,29 @@ const useResource = <T>(path: string | null, first?: string): Resource<T> => {
 
 export const useProjects = () => useResource<ProjectSummary[]>('/_/api/projects')
 
+// Whether this page is in the app's own window, which can browse for a folder.
+export const useAppInfo = () => useResource<{ canBrowse: boolean }>('/_/api/app')
+
+// What the user's folder came to: its project's slug, now known to the app,
+// null when they cancelled, or why it can't be opened.
+export type Picked = { slug: string | null } | { error: string }
+
+// Has the user pick a folder in the system's dialog.
+export const browseForProject = async (): Promise<Picked> => {
+  try {
+    const answer = await fetch('/_/api/browse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    const picked = (await answer.json()) as Picked
+
+    if ('slug' in picked && picked.slug !== null) {
+      invalidate()
+    }
+
+    return picked
+  } catch (failure) {
+    return { error: failure instanceof Error ? failure.message : String(failure) }
+  }
+}
+
 // Opening a project fetches from GitHub first; later reads don't.
 export const useProject = (slug: string | null) =>
   useResource<Project>(

@@ -45,7 +45,7 @@ const asset = async (path: string) => {
 const CLOSE_MS = 2_000
 
 // `port` 0 is any free one. Rejects when the port is taken.
-export type ServeOptions = Pick<Deps, 'dataDir' | 'pluginRoot' | 'token' | 'version' | 'host' | 'port' | 'stop'>
+export type ServeOptions = Pick<Deps, 'dataDir' | 'pluginRoot' | 'token' | 'version' | 'host' | 'port' | 'stop' | 'pickFolder'>
 
 export type Served = {
   // Where the page is, without a slash at its end.

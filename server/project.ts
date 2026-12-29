@@ -347,6 +347,37 @@ const trackerProblem = async (deps: Deps, path: string): Promise<string | null> 
     : null
 }
 
+// The branch HEAD is on; in a repo without a commit, the one it will start.
+const currentBranch = async (deps: Deps, path: string): Promise<string> => {
+  const head = await deps.run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], { cwd: path })
+
+  return head.code === 0 ? head.stdout : ok(deps, path, ['git', 'symbolic-ref', '--short', 'HEAD'])
+}
+
+// Whether gh failed for want of a GitHub repo. A project known to have none
+// fails in other words too, such as when gh isn't signed in. GitHub says
+// "could not resolve" of a repo this login may not see as well, so that one
+// is told, unless the project has yet to be set up.
+const isWithoutRepo = async (deps: Deps, entry: Entry, { message }: CommandError): Promise<boolean> =>
+  entry.owner === '' ||
+  /no git remotes found|none of the git remotes configured/.test(message) ||
+  (message.includes('Could not resolve to a Repository') && (await trackerProblem(deps, entry.path)) !== null)
+
+// What gh reads of the project's GitHub repo, or `none` when it has no such
+// repo, so its setup can still run. gh is asked whatever the registry says,
+// as the project may have been given a remote since.
+const fromGitHub = async <T>(deps: Deps, entry: Entry, reading: Promise<T>, none: T): Promise<T> => {
+  try {
+    return await reading
+  } catch (error) {
+    if (error instanceof CommandError && (await isWithoutRepo(deps, entry, error))) {
+      return none
+    }
+
+    throw error
+  }
+}
+
 export const loadProject = async (deps: Deps, entry: Entry, options: { fetch: boolean }): Promise<Project> => {
   if (options.fetch && (await deps.files.exists(entry.path))) {
     await fetchProject(deps, entry.path)
@@ -376,14 +407,14 @@ export const loadProject = async (deps: Deps, entry: Entry, options: { fetch: bo
   const main = entry.defaultBranch
 
   const [current, status, counts, branchOut, commitOut, runOut, prs, issueOut, labelOut, tag, problem] = await Promise.all([
-    ok(deps, path, ['git', 'rev-parse', '--abbrev-ref', 'HEAD']),
+    currentBranch(deps, path),
     ok(deps, path, ['git', 'status', '--porcelain']),
     aheadBehind(deps, path, main),
     listBranches(deps, path),
     maybe(deps, path, ['git', 'log', `origin/${main}`, '-12', '--format=%h%x09%an%x09%aI%x09%s'], ''),
     maybe(deps, path, ['gh', 'run', 'list', '--branch', main, '--limit', '10', '--json', RUN_FIELDS], '[]'),
-    listPrs(deps, entry),
-    listIssues(deps, path),
+    fromGitHub(deps, entry, listPrs(deps, entry), []),
+    fromGitHub(deps, entry, listIssues(deps, path), '[]'),
     maybe(deps, path, ['gh', 'label', 'list', '--limit', '200', '--json', 'name,color,description'], '[]'),
     maybe(deps, path, ['git', 'describe', '--tags', '--abbrev=0', `origin/${main}`], ''),
     trackerProblem(deps, path),

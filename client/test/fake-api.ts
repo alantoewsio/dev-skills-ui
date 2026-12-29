@@ -3,6 +3,7 @@
 // requests the page sends, with every request recorded. A test sets what the
 // agent replies with `reply` (or `replySetup`).
 import { attachmentProblem, attachmentType } from '../../server/shared.ts'
+import type { Picked } from '../api.ts'
 import type { HarnessId, HarnessStatus, Launch, LaunchConfig, Lookup, PermissionPrompt, PrCheck, Project, Question, RunReply, RunTurn, SkillRun, StageTokens, UatPlan, UatResult } from '../../server/types.ts'
 
 export const SLUG = 'app'
@@ -135,6 +136,10 @@ export const fakeApi = (
   let modes: Record<HarnessId, string | null> = { claude: null, codex: null }
   // The project as its page reads it, once a test sets it.
   let project: Project | null = null
+  // Whether the page is in the app's window, and what its folder dialog
+  // comes to: the project's slug, null when cancelled, or a refusal.
+  let canBrowse = false
+  let browse: () => Promise<Picked> = async () => ({ slug: null })
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
   const base = `/_/api/projects/${SLUG}`
 
@@ -378,6 +383,24 @@ export const fakeApi = (
     return verbOf(run, method, verb, body) ?? json({ error: `No fake for ${method} ${path}` }, 404)
   }
 
+  const handleApp = async (method: string, path: string): Promise<Response | null> => {
+    if (method === 'GET' && path === '/_/api/app') {
+      return json({ canBrowse })
+    }
+
+    if (method === 'GET' && path === '/_/api/projects') {
+      return json([])
+    }
+
+    if (method === 'POST' && path === '/_/api/browse') {
+      const picked = await browse()
+
+      return json(picked, 'error' in picked ? 400 : 200)
+    }
+
+    return null
+  }
+
   const fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input instanceof Request ? input.url : input), 'http://localhost')
     const method = init?.method ?? 'GET'
@@ -387,7 +410,7 @@ export const fakeApi = (
 
     sent.push({ method, path: url.pathname, body })
 
-    return handle(method, url.pathname, body)
+    return (await handleApp(method, url.pathname)) ?? handle(method, url.pathname, body)
   }
 
   return {
@@ -441,6 +464,12 @@ export const fakeApi = (
     },
     set project(next: Project | null) {
       project = next
+    },
+    set canBrowse(next: boolean) {
+      canBrowse = next
+    },
+    set browse(next: typeof browse) {
+      browse = next
     },
     set tokens(next: StageTokens) {
       tokens = next
