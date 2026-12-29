@@ -32,7 +32,9 @@ const setUp = async (harnesses: Partial<Record<HarnessId, State>>) => {
     await writeFile(`${state}-${name}.json`, JSON.stringify(has))
   }
 
-  const env = { ...process.env, PATH: bin, HARNESS_STATE: state }
+  // Windows may spell it Path, and two of them would leave the wrong one first.
+  const inherited = Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH')
+  const env = { ...Object.fromEntries(inherited), PATH: bin, HARNESS_STATE: state }
 
   return {
     dataDir,

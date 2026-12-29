@@ -1,6 +1,6 @@
 # dev-skills UI
 
-A desktop app for the projects you work on with the [dev-skills](https://github.com/alantoewsio/skills) plugin: their branches, pull requests, Issues and Ideas, and Skill runs in your own Claude or Codex. The server runs in the app's main process, and its window shows the page. Closing the window ends both, and every agent they started. On Windows, minimizing puts the window away in the tray, and the agents work on: click the icon there to bring it back, or right-click it and choose **Exit** to end the app.
+A desktop app for the projects you work on with the [dev-skills](https://github.com/alantoewsio/skills) plugin: their branches, pull requests, Issues and Ideas, and Skill runs in your own Claude or Codex. The server runs in the app's main process, and its window shows the page. Closing the window ends both, and every agent they started. On Windows, minimizing puts the window away in the tray, and the agents work on: click the icon there to bring it back, or right-click it and choose **Exit** to end the app. [What it does, and common questions](docs/dev-skills-ui.md).
 
 ## Run it
 
@@ -67,7 +67,7 @@ npm run typecheck
 npm test
 ```
 
-Three tests compare the server with the plugin's skills. They are skipped unless `DEV_SKILLS_PLUGIN` names a plugin folder.
+Three tests compare the server with the plugin's skills. They are skipped unless `DEV_SKILLS_PLUGIN` is set, and fail when it names a folder without the plugin. [CI](.github/workflows/check.yml) runs the typecheck and all tests on Windows, those three against the main branch of `alantoewsio/skills`.
 
 Three checks drive the packaged app on Windows, each with a data folder of its own that it deletes:
 
@@ -93,3 +93,7 @@ git merge build/idea-93
 ```
 
 Its changes to `dist/` can be dropped: the built page is no longer committed.
+
+## Licence
+
+[MIT](LICENSE), as the skills repo, whose code this began as.
