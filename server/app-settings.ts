@@ -8,7 +8,9 @@ import { join } from 'node:path'
 import type { Files } from './deps.ts'
 
 // `port` is only tried first: a browser keeps what belongs to an address.
-export type AppSettings = { token: string; port: number | null; pluginFolder: string | null }
+// `askToPin`: the installer left it to the app to ask Windows for a place on
+// the taskbar, the next time it starts.
+export type AppSettings = { token: string; port: number | null; pluginFolder: string | null; askToPin: boolean }
 
 export const appSettingsPath = (dataDir: string): string => join(dataDir, 'app-settings.json')
 
@@ -47,14 +49,20 @@ export const readAppSettings = async (files: Files, dataDir: string): Promise<Ap
     token,
     port: isPort(saved.port) ? saved.port : null,
     pluginFolder: typeof saved.pluginFolder === 'string' && saved.pluginFolder.trim() !== '' ? saved.pluginFolder.trim() : null,
+    askToPin: saved.askToPin === true,
   }
 }
 
-export const savePort = async (files: Files, dataDir: string, port: number): Promise<void> => {
+// Saves one setting, unless it is that already.
+const save = async (files: Files, dataDir: string, name: 'port' | 'askToPin', value: number | true | undefined): Promise<void> => {
   const path = appSettingsPath(dataDir)
   const saved = await readSaved(files, path)
 
-  if (saved.port !== port) {
-    await files.write(path, `${JSON.stringify({ ...saved, port }, null, 2)}\n`)
+  if (saved[name] !== value) {
+    await files.write(path, `${JSON.stringify({ ...saved, [name]: value }, null, 2)}\n`)
   }
 }
+
+export const savePort = (files: Files, dataDir: string, port: number): Promise<void> => save(files, dataDir, 'port', port)
+
+export const saveAskToPin = (files: Files, dataDir: string, isAsked: boolean): Promise<void> => save(files, dataDir, 'askToPin', isAsked || undefined)
