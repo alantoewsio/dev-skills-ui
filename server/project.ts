@@ -347,6 +347,28 @@ const trackerProblem = async (deps: Deps, path: string): Promise<string | null> 
     : null
 }
 
+// The branch HEAD is on; in a repo without a commit, the one it will start.
+const currentBranch = async (deps: Deps, path: string): Promise<string> => {
+  const head = await deps.run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], { cwd: path })
+
+  return head.code === 0 ? head.stdout : ok(deps, path, ['git', 'symbolic-ref', '--short', 'HEAD'])
+}
+
+// What gh reads of the project's GitHub repo. For a project known to have
+// none, gh failing means there is nothing to read, so setup can still run; it
+// is asked all the same, as the project may have been given a remote since.
+const fromGitHub = async <T>(entry: Entry, reading: Promise<T>, none: T): Promise<T> => {
+  try {
+    return await reading
+  } catch (error) {
+    if (entry.owner === '' && error instanceof CommandError) {
+      return none
+    }
+
+    throw error
+  }
+}
+
 export const loadProject = async (deps: Deps, entry: Entry, options: { fetch: boolean }): Promise<Project> => {
   if (options.fetch && (await deps.files.exists(entry.path))) {
     await fetchProject(deps, entry.path)
@@ -376,14 +398,14 @@ export const loadProject = async (deps: Deps, entry: Entry, options: { fetch: bo
   const main = entry.defaultBranch
 
   const [current, status, counts, branchOut, commitOut, runOut, prs, issueOut, labelOut, tag, problem] = await Promise.all([
-    ok(deps, path, ['git', 'rev-parse', '--abbrev-ref', 'HEAD']),
+    currentBranch(deps, path),
     ok(deps, path, ['git', 'status', '--porcelain']),
     aheadBehind(deps, path, main),
     listBranches(deps, path),
     maybe(deps, path, ['git', 'log', `origin/${main}`, '-12', '--format=%h%x09%an%x09%aI%x09%s'], ''),
     maybe(deps, path, ['gh', 'run', 'list', '--branch', main, '--limit', '10', '--json', RUN_FIELDS], '[]'),
-    listPrs(deps, entry),
-    listIssues(deps, path),
+    fromGitHub(entry, listPrs(deps, entry), []),
+    fromGitHub(entry, listIssues(deps, path), '[]'),
     maybe(deps, path, ['gh', 'label', 'list', '--limit', '200', '--json', 'name,color,description'], '[]'),
     maybe(deps, path, ['git', 'describe', '--tags', '--abbrev=0', `origin/${main}`], ''),
     trackerProblem(deps, path),

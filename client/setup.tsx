@@ -85,8 +85,9 @@ const buttonOf = (project: Project, run: SkillRun | null): { label: string; isPr
       : { label: 'Re-run setup', isPrimary: false }
 
 // The tracker problem, if the project has one, and the setup button beside
-// it; and the Setup run's modal.
-export function SetupSection({ project }: { project: Project }) {
+// it; and the Setup run's modal. A project just picked with Browse…
+// (`isPicked`) has its setup begun, or resumed, without a click.
+export function SetupSection({ project, isPicked = false, onPickedSeen }: { project: Project; isPicked?: boolean; onPickedSeen?: () => void }) {
   const setup = useProjectRun(project.slug, SETUP)
   const modal = useSetupOpen(project.slug)
   const { trouble, isPending, during } = useDuring()
@@ -117,6 +118,23 @@ export function SetupSection({ project }: { project: Project }) {
       void during(isBillingAccepted => setup.start(isBillingAccepted))
     }
   }
+
+  const hasSeen = React.useRef(false)
+
+  React.useEffect(() => {
+    if (!isPicked || !setup.isLoaded || hasSeen.current) {
+      return
+    }
+
+    hasSeen.current = true
+    onPickedSeen?.()
+
+    if (project.trackerProblem !== null || (setup.run !== null && !isEndedRun(setup.run))) {
+      // Where the focus goes when the modal closes.
+      document.getElementById(SETUP_BUTTON)?.focus()
+      begin()
+    }
+  }, [isPicked, setup.isLoaded])
 
   return (
     <div className="setup">

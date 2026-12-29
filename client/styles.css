@@ -181,6 +181,7 @@ h1 { font-size: 20px; margin: 0; } h2 { font-size: 17px; margin: 0 0 6px; } h3 {
 .a-main { overflow: auto; display: flex; flex-direction: column; min-width: 0; }
 .a-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--line); }
 .a-top-actions { display: flex; gap: 8px; } .a-pad { padding: 16px 20px; } .a-home { padding: 24px; }
+.a-home-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .a-split { display: grid; grid-template-columns: 380px 1fr; flex: 1; min-height: 0; }
 .a-list { border-right: 1px solid var(--line); overflow: auto; } .a-detail { overflow: auto; min-width: 0; }
 

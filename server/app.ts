@@ -8,6 +8,7 @@ import { runAction } from './actions.ts'
 import type { Deps } from './deps.ts'
 import { HARNESS_IDS, harnessStatuses } from './harness-list.ts'
 import { createLaunches, launchConfig, launchRefusal, parseCommand, saveCommand } from './launch.ts'
+import { openProject } from './open-project.ts'
 import { projectFile, TEXT_TYPE } from './project-file.ts'
 import { identify, loadIdeaTickets, loadPrDetail, loadProject, loadWaiting, NotFound, summarize } from './project.ts'
 import { forget, readRegistry, register, touch, writeRegistry } from './registry.ts'
@@ -39,6 +40,10 @@ const PAGE_POLICY = [
   "frame-ancestors 'self'",
 ].join('; ')
 export const APP_NAME = 'dev-skills-ui'
+
+// What the app's window ends its user agent with. A browser elsewhere may
+// show the same page from the same server, but the dialogs are the window's.
+export const WINDOW_AGENT = 'dev-skills-window'
 
 type Reply = { status: number; headers?: Record<string, string>; body?: string | Buffer; type?: string }
 
@@ -195,6 +200,23 @@ export const createApp = (deps: Deps, skills: SkillRegistry = SKILLS) => {
   const api = async (request: IncomingMessage, method: string, parts: string[], url: URL): Promise<Reply> => {
     const [head, slug, sub, id, more, verb] = parts
     const now = deps.now().toISOString()
+
+    const pickFolder = (request.headers['user-agent'] ?? '').endsWith(WINDOW_AGENT) ? deps.pickFolder : undefined
+
+    if (method === 'GET' && head === 'app' && slug === undefined) {
+      return reply(200, { canBrowse: pickFolder !== undefined })
+    }
+
+    if (method === 'POST' && head === 'browse') {
+      if (pickFolder === undefined) {
+        return reply(409, { error: 'Only the app\'s own window can browse for a folder.' })
+      }
+
+      const folder = await pickFolder()
+      const opened = folder === null ? { slug: null } : await openProject(deps, folder)
+
+      return 'problem' in opened ? reply(400, { error: opened.problem }) : reply(200, opened)
+    }
 
     if (method === 'POST' && head === 'register') {
       const input = (await readBody(request)) as { path?: unknown }

@@ -16,7 +16,7 @@ npm run package -- x64 arm64    # for the architectures named
 out/dev-skills-win32-arm64/dev-skills.exe "C:/path/to/a/repo"
 ```
 
-The folder is optional. It adds the project it belongs to and opens it. With the app already open, a second start hands its folder over and ends.
+The folder is optional. It adds the project it belongs to and opens it. **Browse…** on the Projects page does the same for a folder you pick, and starts setup if the project needs it. With the app already open, a second start hands its folder over and ends.
 
 To work on the page or the server, `npm start` runs the app from the source, and `npm run server -- --data <folder>` runs the server alone and prints an address for a browser.
 
