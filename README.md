@@ -1,6 +1,6 @@
 # dev-skills UI
 
-A desktop app for the projects you work on with the [dev-skills](https://github.com/alantoewsio/skills) plugin: their branches, pull requests, Issues and Ideas, and Skill runs in your own Claude or Codex. The server runs in the app's main process, and its window shows the page. Closing the window ends both, and every agent they started.
+A desktop app for the projects you work on with the [dev-skills](https://github.com/alantoewsio/skills) plugin: their branches, pull requests, Issues and Ideas, and Skill runs in your own Claude or Codex. The server runs in the app's main process, and its window shows the page. Closing the window ends both, and every agent they started. On Windows, minimizing puts the window away in the tray, and the agents work on: click the icon there to bring it back, or right-click it and choose **Exit** to end the app.
 
 ## Run it
 

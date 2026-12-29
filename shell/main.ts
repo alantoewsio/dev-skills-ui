@@ -1,5 +1,6 @@
 // The desktop app: the server (server/serve.ts) in this process, and its page
-// in one window. Closing the window ends both, and every agent with them.
+// in one window. Closing the window ends both, and every agent with them;
+// minimizing it puts it away in the tray (shell/tray.ts), and all goes on.
 //
 //   dev-skills [<folder>]     opens the project the folder belongs to
 //
@@ -19,6 +20,7 @@ import { findPlugin } from '../server/plugin-folder.ts'
 import { serve } from '../server/serve.ts'
 import type { Served, ServeOptions } from '../server/serve.ts'
 import { askToPin } from './taskbar.ts'
+import { addTray, showWindow } from './tray.ts'
 
 const HOST = '127.0.0.1'
 
@@ -108,7 +110,12 @@ const start = async () => {
     }
   }
   const goTo = (way: 'back' | 'forward') => (way === 'back' ? page.navigationHistory.goBack() : page.navigationHistory.goForward())
-  const tell = (message: string, detail: string) => dialog.showMessageBox(window, { type: 'warning', title: 'dev-skills UI', message, detail })
+  // A dialog of a window in the tray would not be seen.
+  const tell = (message: string, detail: string) => {
+    showWindow(window)
+
+    return dialog.showMessageBox(window, { type: 'warning', title: 'dev-skills UI', message, detail })
+  }
 
   // The page may only copy text; its own clicks are all it needs else.
   session.defaultSession.setPermissionCheckHandler((_page, permission) => permission === 'clipboard-sanitized-write')
@@ -165,10 +172,11 @@ const start = async () => {
     }
   }
 
+  const removeTray = addTray(window)
   let isAsking = false
   let isClosing = false
 
-  // The X, Alt+F4 and quitting all come here.
+  // The X, Alt+F4, Exit in the tray and quitting all come here.
   window.on('close', event => {
     if (isClosing) {
       return
@@ -177,11 +185,14 @@ const start = async () => {
     event.preventDefault()
     void (async () => {
       if (isAsking) {
+        showWindow(window)
+
         return
       }
 
       if (served.isWorking()) {
         isAsking = true
+        showWindow(window)
         const { response } = await dialog.showMessageBox(window, {
           type: 'question',
           title: 'dev-skills UI',
@@ -201,6 +212,7 @@ const start = async () => {
       }
 
       isClosing = true
+      removeTray()
       window.hide()
       await served.close()
       app.quit()
@@ -212,12 +224,7 @@ const start = async () => {
       return
     }
 
-    if (window.isMinimized()) {
-      window.restore()
-    }
-
-    window.show()
-    window.focus()
+    showWindow(window)
     const { folder } = (handed ?? {}) as { folder?: unknown }
 
     if (typeof folder === 'string') {
