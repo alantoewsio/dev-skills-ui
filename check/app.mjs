@@ -183,25 +183,66 @@ export const pageOf = async run => {
 
 // Has the app's own process keep the links it would open in the user's
 // browser, in place of opening them; needs a start with `--inspect=<port>`.
-// Gives a way to read them, and what the window's page may do.
-export const mainOf = async port => {
+// Gives a way to read them, and what the window's page may do. After a start
+// with `--inspect-brk=<port>` it also has the tray, kept as the app makes it.
+export const mainOf = async (port, { fromStart = false } = {}) => {
   const target = await until('the inspector', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json())[0])
   const socket = new WebSocket(target.webSocketDebuggerUrl)
 
   await new Promise(resolve => (socket.onopen = resolve))
-  const evaluate = expression =>
-    new Promise((resolve, reject) => {
-      socket.onmessage = ({ data }) => {
-        const { result } = JSON.parse(data)
+  const waiting = new Map()
+  let id = 0
+  let onPaused
 
-        result.exceptionDetails ? reject(new Error(JSON.stringify(result.exceptionDetails))) : resolve(result.result.value)
-      }
-      socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
+  socket.onmessage = ({ data }) => {
+    const { id: answered, result, error, method } = JSON.parse(data)
+
+    if (method === 'Debugger.paused') {
+      onPaused?.()
+    } else if (answered !== undefined) {
+      waiting.get(answered)(result ?? { exceptionDetails: error })
+    }
+  }
+
+  const send = (method, params = {}) =>
+    new Promise(resolve => {
+      id += 1
+      waiting.set(id, resolve)
+      socket.send(JSON.stringify({ id, method, params }))
     })
+  const evaluate = async expression => {
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true })
+
+    if (exceptionDetails) {
+      throw new Error(JSON.stringify(exceptionDetails))
+    }
+
+    return result.value
+  }
+
+  if (fromStart) {
+    const paused = new Promise(resolve => (onPaused = resolve))
+
+    await send('Debugger.enable')
+    await send('Runtime.runIfWaitingForDebugger')
+    await paused
+  }
 
   await evaluate("globalThis.electron = process.getBuiltinModule('module').createRequire(process.execPath)('electron'); globalThis.opened = []; electron.shell.openExternal = async url => { opened.push(url) }; 0")
 
+  if (fromStart) {
+    await evaluate('{ const { prototype } = electron.Tray; const set = prototype.setContextMenu; prototype.setContextMenu = function (menu) { globalThis.tray = this; globalThis.trayMenu = menu; return set.call(this, menu) } }; 0')
+    await send('Debugger.disable')
+    await until('the tray', () => evaluate("typeof tray === 'object'"))
+  }
+
   return {
+    isInTray: () => evaluate('!tray.isDestroyed() && tray.getBounds().width > 0'),
+    clickTray: () => evaluate("tray.emit('click'), 0"),
+    // Later, since the click may end the app or open a dialog.
+    chooseInTray: label => evaluate(`setImmediate(() => trayMenu.items.find(one => one.label === ${JSON.stringify(label)}).click()), 0`),
+    minimize: () => evaluate('electron.BrowserWindow.getAllWindows()[0].minimize(), 0'),
+    isShown: () => evaluate('(one => one.isVisible() && !one.isMinimized())(electron.BrowserWindow.getAllWindows()[0])'),
     opened: () => evaluate('opened.splice(0)'),
     preferences: () => evaluate('(({ contextIsolation, nodeIntegration, sandbox, webSecurity }) => ({ contextIsolation, nodeIntegration, sandbox, webSecurity }))(electron.webContents.getAllWebContents()[0].getLastWebPreferences())'),
     windows: () => evaluate('electron.BrowserWindow.getAllWindows().length'),

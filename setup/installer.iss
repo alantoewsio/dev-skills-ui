@@ -431,7 +431,7 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   while IsRunning and (Result = '') do
-    if SuppressibleMsgBox('{#Name} is open. Close its window, then choose Retry.' + #13#10#13#10 + 'Closing it ends a Skill run that is still working; the app asks first.', mbInformation, MB_RETRYCANCEL, IDCANCEL) <> IDRETRY then
+    if SuppressibleMsgBox('{#Name} is open. Close its window, or right-click its icon in the tray and choose Exit, then choose Retry.' + #13#10#13#10 + 'Closing it ends a Skill run that is still working; the app asks first.', mbInformation, MB_RETRYCANCEL, IDCANCEL) <> IDRETRY then
       Result := '{#Name} is still open. Close it and install again.';
 end;
 
@@ -499,5 +499,5 @@ function InitializeUninstall: Boolean;
 begin
   Result := True;
   while Result and IsRunning do
-    Result := SuppressibleMsgBox('{#Name} is open. Close its window, then choose Retry.', mbInformation, MB_RETRYCANCEL, IDCANCEL) = IDRETRY;
+    Result := SuppressibleMsgBox('{#Name} is open. Close its window, or right-click its icon in the tray and choose Exit, then choose Retry.', mbInformation, MB_RETRYCANCEL, IDCANCEL) = IDRETRY;
 end;

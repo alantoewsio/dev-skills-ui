@@ -31,7 +31,7 @@ for (const arch of arches) {
   rmSync(stage, { recursive: true, force: true })
   mkdirSync(stage, { recursive: true })
 
-  for (const name of ['package.json', 'package-lock.json', 'assets', 'dist', 'server', 'setup', 'shell']) {
+  for (const name of ['LICENSE', 'package.json', 'package-lock.json', 'assets', 'dist', 'server', 'setup', 'shell']) {
     cpSync(join(root, name), join(stage, name), { recursive: true, filter: path => !/[\\/](server|setup)[\\/]test$|\.iss$/.test(path) })
   }
 

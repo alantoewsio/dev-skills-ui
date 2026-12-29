@@ -1,7 +1,7 @@
 // What is left of the packaged app, and of a busy stand-in harness, once the
 // app ends, and what a second start does:
 //
-//   node check/ends.mjs [<kills>]
+//   node check/ends.mjs [<kills>] [<part of a scenario's name>]
 //
 // No real Claude or Codex is started: the PATH has a stand-in for `claude`
 // and one for `gh`.
@@ -16,6 +16,7 @@ import { TRACKER_DOC } from '../server/test/fixture.ts'
 import { api, closeWindow, dialogOf, endAll, exe, isRunning, mainOf, makeRun, pageOf, press, powershell, processesOf, removeRun, settingsOf, start, until } from './app.mjs'
 
 const kills = Number(process.argv[2] ?? 10)
+const only = process.argv[3] ?? ''
 const here = import.meta.dirname
 const IDEA = { number: 42, title: 'An Idea', state: 'OPEN', stateReason: '', labels: [{ name: 'idea' }, { name: 'idea:new' }], createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', author: { login: 'dana' }, body: '', comments: [] }
 
@@ -172,6 +173,48 @@ const scenarios = {
     await closeWindow(app.pid)
     await nothingLeft(run, app)
   },
+  'minimized, it is in the tray and works on; Exit there asks, and takes the icon away': async ({ run, project }) => {
+    const app = start(run, { bin: true, args: ['--inspect-brk=127.0.0.1:9334', project] })
+    const main = await mainOf(9334, { fromStart: true })
+    const page = await pageOf(run)
+    const inTray = () => until('the window to go', async () => !(await main.isShown()))
+    // Windows drops a minimize that comes while it is still restoring.
+    const minimize = async () => {
+      await wait(500)
+      await main.minimize()
+      await inTray()
+    }
+
+    assert.equal(await main.isInTray(), true)
+    await powershellMinimize(app.pid)
+    await inTray()
+    await main.clickTray()
+    await until('the window', main.isShown)
+
+    await work(run)
+    await minimize()
+    await wait(1000)
+    assert.equal((await runOf(run)).state, 'working')
+    await main.chooseInTray('Open')
+    await until('the window', main.isShown)
+
+    await minimize()
+    await main.chooseInTray('Exit')
+    await until('the question', () => dialogOf(app.pid))
+    assert.equal(await main.isShown(), true)
+    await press(app.pid, 'Keep working')
+    await until('the question to go', async () => (await dialogOf(app.pid)) === null)
+    assert.equal(await main.isInTray(), true)
+
+    await minimize()
+    await main.chooseInTray('Exit')
+    await until('the question', () => dialogOf(app.pid))
+    main.close()
+    page.close()
+    await press(app.pid, 'Close anyway')
+    await nothingLeft(run, app)
+    assert.equal(await app.exited, 0)
+  },
   'a second start opens its folder in the first and ends': async ({ run, project }) => {
     const app = await open(run)
     const page = await pageOf(run)
@@ -239,7 +282,7 @@ const isInFront = async pid => {
 
 let failed = 0
 
-for (const [name, check] of Object.entries(scenarios)) {
+for (const [name, check] of Object.entries(scenarios).filter(([one]) => one.includes(only))) {
   const times = name.startsWith('kill') ? kills : 1
 
   for (let index = 0; index < times; index += 1) {
