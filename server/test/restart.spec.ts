@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { basename, delimiter, join } from 'node:path'
 import { after, test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -66,9 +66,14 @@ const setUp = async (plan: Record<string, unknown>, harness: 'claude' | 'codex' 
   })
   await Promise.all([bin, project, data].map(dir => mkdir(dir)))
   await writeFile(planFile, JSON.stringify(plan))
-  await install(bin, 'claude', STAND_IN)
-  await install(bin, 'codex', STAND_IN_CODEX)
-  await install(bin, 'git', HANGING)
+
+  // Copied, since the temporary folder can be on another drive than the repo,
+  // and a shim names its script by a relative path.
+  for (const [name, script] of [['claude', STAND_IN], ['codex', STAND_IN_CODEX], ['git', HANGING]] as const) {
+    await copyFile(script, join(bin, basename(script)))
+    await install(bin, name, join(bin, basename(script)))
+  }
+
   await writeFile(join(bin, 'gh.js'), `console.log(process.argv[2] === 'issue' ? ${JSON.stringify(JSON.stringify(issue({ number: 42, labels: [{ name: 'idea' }, { name: 'idea:new' }] })))} : '[]')`)
   await install(bin, 'gh', join(bin, 'gh.js'))
   await writeFile(join(data, 'app-settings.json'), JSON.stringify({ token: TOKEN, pluginFolder: plugin }))
