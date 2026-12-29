@@ -2,11 +2,11 @@
 
 ## What it does
 
-The dev-skills UI is a desktop app for the projects you work on with dev-skills. You start it like any other program, on its own or with a project's folder: `dev-skills <folder>`. It has one window. A small server runs inside the app while that window is open, and both end when you close it, with every agent they started. There is no installer yet: the [README](../README.md) says how to build and run the app.
+The dev-skills UI is a desktop app for the projects you work on with dev-skills. You start it like any other program, on its own or with a project's folder: `dev-skills <folder>`. It has one window. A small server runs inside the app while that window is open, and both end when you close it, with every agent they started. On Windows it has an installer, attached to each [release](https://github.com/alantoewsio/dev-skills-ui/releases); the [README](../README.md) says what it does and how to build the app yourself.
 
 The homepage (`/`) lists every project the app was opened on, most recently used first, with its folder and whether its default branch is behind GitHub. Starting the app with a folder adds the project it belongs to, and opens it. Each project lives at its own address: `/<repo>/` first, then `/<owner>-<repo>/` when two projects share a repo name, then a `-2` suffix. Open projects sit in tabs across the top.
 
-The skills come from the `dev-skills` plugin that Claude Code has installed, or from a folder you name (see **Where do the skills come from?** below). Without the plugin the app says so when it starts, and everything but Skill runs and the count of work waiting to be marked still works.
+The skills come from the `dev-skills` plugin that Claude Code or Codex has installed, or from a folder you name (see **Where do the skills come from?** below). Without the plugin the app says so when it starts, and everything but Skill runs and the count of work waiting to be marked still works.
 
 A project page has six sections:
 
@@ -93,7 +93,7 @@ For a skill the UI has no button for, such as `/sync-shipped`, run it in a sessi
 
 **Where does the app keep its data?** In `%APPDATA%\dev-skills-ui` on Windows: the project list, your settings, and the saved runs with their attachments and worktrees. That is not the folder of the UI that comes with the plugin, so what you did there doesn't show up here.
 
-**Where do the skills come from?** The first of these that is set: the folder in the `DEV_SKILLS_PLUGIN` variable, `pluginFolder` in `app-settings.json`, or the `dev-skills` plugin that Claude Code has installed. Skill runs in Codex use the same folder. The app looks once, when it starts, so close it and start it again after you install or update the plugin.
+**Where do the skills come from?** The first of these that is set: the folder in the `DEV_SKILLS_PLUGIN` variable, `pluginFolder` in `app-settings.json`, the `dev-skills` plugin that Claude Code has installed, or the one that Codex has. Skill runs in both use the same folder. The app looks once, when it starts, so close it and start it again after you install or update the plugin.
 
 **Do I need Node.js?** Not to run the app, which has its own. You do need `git` and `gh` on the PATH, `claude` or `codex` for Skill runs, and Node.js 22.18 or newer to build the app from its source.
 
